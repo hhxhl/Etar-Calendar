@@ -97,8 +97,8 @@
         android:id="@+id/grid_header_divider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginStart="8dp"
-        android:layout_marginEnd="8dp" />
+        android:layout_marginStart="@dimen/item_widget_content_inset"
+        android:layout_marginEnd="@dimen/item_widget_content_inset" />
 
     <!-- Day-of-week labels row -->
     <LinearLayout
