@@ -30,12 +30,23 @@ import android.widget.RemoteViews;
 
 import com.android.calendar.Utils;
 import com.android.calendar.theme.DynamicThemeKt;
+import com.android.calendar.theme.ThemeUtils;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import ws.xsoh.etar.R;
 
 abstract class BaseGridWidgetProvider extends AppWidgetProvider {
 
     public static final int DAYS_PER_WEEK = 7;
+
+    // Widget IDs are unique across providers. Recover the full shell after process death.
+    private static final Map<Integer, List<?>> sHeaders = new HashMap<>();
+    private static final Map<Integer, List<?>> sBackgrounds = new HashMap<>();
+    private static final Map<Integer, Integer> sGridHeights = new HashMap<>();
 
     public static final String EXTRA_GRID_AVAILABLE_HEIGHT_PX =
             "com.android.calendar.GRID_HEIGHT_PX";
@@ -187,25 +198,11 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
                 || Intent.ACTION_DATE_CHANGED.equals(action)
                 || Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_LOCALE_CHANGED.equals(action)
-                || Intent.ACTION_CONFIGURATION_CHANGED.equals(action)
-                || "android.intent.action.PROVIDER_CHANGED".equals(action)) {
+                || Intent.ACTION_CONFIGURATION_CHANGED.equals(action)) {
 
-            final PendingResult asyncResult = goAsync();
-            // Wait a brief moment to ensure that SharedPreferences.apply()
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(context);
-                        int[] ids = appWidgetManager.getAppWidgetIds(getComponentName(context));
-                        if (ids != null && ids.length > 0) {
-                            performUpdate(context, appWidgetManager, ids);
-                        }
-                    } finally {
-                        asyncResult.finish();
-                    }
-                }
-            }, 800);
+            AppWidgetManager manager = AppWidgetManager.getInstance(context);
+            performUpdate(context, manager, manager.getAppWidgetIds(getComponentName(context)),
+                    false, true);
 
         } else {
             super.onReceive(context, intent);
@@ -214,7 +211,7 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-        performUpdate(context, appWidgetManager, appWidgetIds);
+        performUpdate(context, appWidgetManager, appWidgetIds, true, true);
     }
 
     @Override
@@ -224,13 +221,16 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
             ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE))
                     .cancel(getUpdateIntent(context, appWidgetId));
             WidgetUtils.INSTANCE.deleteWidgetCalendarIds(context, appWidgetId);
+            sHeaders.remove(appWidgetId);
+            sBackgrounds.remove(appWidgetId);
+            sGridHeights.remove(appWidgetId);
         }
     }
 
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager appWidgetManager,
             int appWidgetId, Bundle newOptions) {
-        performUpdate(context, appWidgetManager, new int[]{appWidgetId});
+        performUpdate(context, appWidgetManager, new int[]{appWidgetId}, true, true);
     }
 
     @Override
@@ -244,8 +244,13 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
         am.cancel(getUpdateIntent(context));
     }
 
+    void refreshSettings(Context context, AppWidgetManager manager, int widgetId,
+            boolean contentChanged) {
+        performUpdate(context, manager, new int[]{widgetId}, false, contentChanged);
+    }
+
     private void performUpdate(Context context, AppWidgetManager appWidgetManager,
-            int[] appWidgetIds) {
+            int[] appWidgetIds, boolean forceFull, boolean refreshContent) {
         if (!CalendarAppWidgetProvider.isWidgetSupported(context)
                 || appWidgetIds == null || appWidgetIds.length == 0) {
             return;
@@ -265,54 +270,83 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
         int dowTextColor = DynamicThemeKt.getColor(context, "month_day_names_color");
 
         int[] dowIds = getDowViewIds();
+        boolean liveTheme = WidgetUtils.usesLiveTheme(context);
+        int dividerColor = WidgetHeaderUtils.dividerColor(context);
+        int secondaryColor = WidgetHeaderUtils.secondaryColor(context);
+        List<?> theme = Arrays.asList(ThemeUtils.INSTANCE.getTheme(context),
+                Utils.getSharedPreference(context, "pref_pure_black_night_mode", false),
+                liveTheme ? "" : ThemeUtils.INSTANCE.getSuffix(context));
+        List<?> headerKey = Arrays.asList(today, title, lunar, Arrays.asList(dowLabels),
+                Utils.getTimeZone(context, null), firstDayOfWeek, theme,
+                liveTheme ? 0 : headerTextColor, liveTheme ? 0 : dowTextColor,
+                liveTheme ? 0 : dividerColor, liveTheme ? 0 : secondaryColor);
 
         for (int appWidgetId : appWidgetIds) {
             Bundle options = appWidgetManager.getAppWidgetOptions(appWidgetId);
             int gridHeightPx = calculateGridHeightPxFromOptions(context, options);
 
-            Intent serviceIntent = new Intent(context, getServiceClass());
-            serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
-            serviceIntent.putExtra(EXTRA_GRID_AVAILABLE_HEIGHT_PX, gridHeightPx);
-            // Keep the adapter identity stable for the same widget and dimensions.
-            serviceIntent.setData(Uri.parse(serviceIntent.toUri(Intent.URI_INTENT_SCHEME)));
+            List<?> backgroundKey = Arrays.asList(theme,
+                    WidgetUtils.getBackgroundOpacity(context, appWidgetId));
+            boolean full = forceFull || !sHeaders.containsKey(appWidgetId)
+                    || !sBackgrounds.containsKey(appWidgetId)
+                    || !Integer.valueOf(gridHeightPx).equals(sGridHeights.get(appWidgetId));
+            boolean headerChanged = full || !headerKey.equals(sHeaders.get(appWidgetId));
+            boolean backgroundChanged = full || !backgroundKey.equals(sBackgrounds.get(appWidgetId));
+            if (!headerChanged && !backgroundChanged) {
+                if (refreshContent) appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, getGridViewId());
+                continue;
+            }
 
             RemoteViews views = new RemoteViews(context.getPackageName(), getWidgetLayoutId());
 
-            WidgetUtils.setThemeLine(context, views, R.id.grid_header_divider,
-                    R.color.widget_live_divider, WidgetHeaderUtils.dividerColor(context));
-            views.setTextViewText(R.id.grid_widget_lunar_title, lunar);
-            WidgetUtils.setThemeText(context, views, R.id.grid_widget_lunar_title,
-                    R.color.widget_live_secondary, WidgetHeaderUtils.secondaryColor(context));
-            views.setViewVisibility(R.id.grid_widget_lunar_title,
-                    lunar.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
-            WidgetUtils.setThemeText(context, views, getTitleViewId(),
-                    R.color.widget_live_text, headerTextColor);
-            if (WidgetUtils.usesLiveTheme(context)) {
-                views.setColorStateList(R.id.grid_widget_settings, "setImageTintList", R.color.widget_live_text);
+            if (headerChanged) {
+                WidgetUtils.setThemeLine(context, views, R.id.grid_header_divider,
+                        R.color.widget_live_divider, dividerColor);
+                views.setTextViewText(R.id.grid_widget_lunar_title, lunar);
+                WidgetUtils.setThemeText(context, views, R.id.grid_widget_lunar_title,
+                        R.color.widget_live_secondary, secondaryColor);
+                views.setViewVisibility(R.id.grid_widget_lunar_title,
+                        lunar.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+                WidgetUtils.setThemeText(context, views, getTitleViewId(),
+                        R.color.widget_live_text, headerTextColor);
+                if (liveTheme) {
+                    views.setColorStateList(R.id.grid_widget_settings, "setImageTintList", R.color.widget_live_text);
+                } else {
+                    views.setColorStateList(R.id.grid_widget_settings, "setImageTintList",
+                            android.content.res.ColorStateList.valueOf(headerTextColor));
+                }
+                views.setTextViewText(getTitleViewId(), title);
+                for (int i = 0; i < DAYS_PER_WEEK; i++) {
+                    views.setTextViewText(dowIds[i], dowLabels[i]);
+                    WidgetUtils.setThemeText(context, views, dowIds[i], R.color.widget_live_secondary, dowTextColor);
+                }
+                views.setOnClickPendingIntent(getHeaderViewId(),
+                        WidgetUtils.getLaunchCalendarPendingIntent(context, appWidgetId, now));
+            }
+            if (backgroundChanged) {
+                WidgetUtils.applyWidgetBackground(context, views, getBackgroundViewId(), appWidgetId);
+            }
+
+            if (full) {
+                Intent serviceIntent = new Intent(context, getServiceClass());
+                serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
+                serviceIntent.putExtra(EXTRA_GRID_AVAILABLE_HEIGHT_PX, gridHeightPx);
+                // Keep adapter identity stable for the same widget and dimensions.
+                serviceIntent.setData(Uri.parse(serviceIntent.toUri(Intent.URI_INTENT_SCHEME)));
+                views.setRemoteAdapter(getGridViewId(), serviceIntent);
+                views.setPendingIntentTemplate(getGridViewId(), getLaunchPendingIntentTemplate(context));
+                views.setOnClickPendingIntent(R.id.grid_widget_settings,
+                        WidgetUtils.getMenuPendingIntent(context, appWidgetId));
+                appWidgetManager.updateAppWidget(appWidgetId, views);
             } else {
-                views.setColorStateList(R.id.grid_widget_settings, "setImageTintList",
-                        android.content.res.ColorStateList.valueOf(headerTextColor));
+                appWidgetManager.partiallyUpdateAppWidget(appWidgetId, views);
             }
-            WidgetUtils.applyWidgetBackground(context, views, getBackgroundViewId(), appWidgetId);
-
-            views.setTextViewText(getTitleViewId(), title);
-
-            for (int i = 0; i < DAYS_PER_WEEK; i++) {
-                views.setTextViewText(dowIds[i], dowLabels[i]);
-                WidgetUtils.setThemeText(context, views, dowIds[i], R.color.widget_live_secondary, dowTextColor);
+            sHeaders.put(appWidgetId, headerKey);
+            sBackgrounds.put(appWidgetId, backgroundKey);
+            sGridHeights.put(appWidgetId, gridHeightPx);
+            if (full || refreshContent) {
+                appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, getGridViewId());
             }
-
-            views.setRemoteAdapter(getGridViewId(), serviceIntent);
-            views.setPendingIntentTemplate(getGridViewId(),
-                    getLaunchPendingIntentTemplate(context));
-
-            views.setOnClickPendingIntent(getHeaderViewId(),
-                    WidgetUtils.getLaunchCalendarPendingIntent(context, appWidgetId, now));
-            views.setOnClickPendingIntent(R.id.grid_widget_settings,
-                    WidgetUtils.getMenuPendingIntent(context, appWidgetId));
-
-            appWidgetManager.updateAppWidget(appWidgetId, views);
-            appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, getGridViewId());
         }
 
         WidgetHeaderUtils.scheduleMidnight(context, getUpdateIntent(context), java.time.ZoneId.of(Utils.getTimeZone(context, null)));

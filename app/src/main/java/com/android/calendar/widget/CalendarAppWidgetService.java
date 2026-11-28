@@ -348,6 +348,11 @@ public class CalendarAppWidgetService extends RemoteViewsService {
         /** All refreshes use the widget's own factory and source selection. */
         @Override
         public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_PROVIDER_CHANGED.equals(intent.getAction())) {
+                // CalendarProvider changes and TaskStore changes use the same content-only path.
+                Utils.notifyWidgetDataChanged(context);
+                return;
+            }
             AppWidgetManager manager = AppWidgetManager.getInstance(context);
             int[] active = manager.getAppWidgetIds(CalendarAppWidgetProvider.getComponentName(context));
             int requested = Utils.getWidgetScheduledUpdateAction(context).equals(intent.getAction())

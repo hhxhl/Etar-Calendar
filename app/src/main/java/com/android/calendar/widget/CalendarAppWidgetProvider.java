@@ -208,9 +208,20 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
      * @param changedEventIds Specific events known to be changed. If present,
      *            we use it to decide if an update is necessary.
      */
+    void refreshSettings(Context context, AppWidgetManager manager, int widgetId,
+            boolean contentChanged) {
+        performUpdate(context, manager, new int[]{widgetId}, null, false, contentChanged);
+    }
+
     private void performUpdate(Context context,
             AppWidgetManager appWidgetManager, int[] appWidgetIds,
             long[] changedEventIds, boolean forceFull) {
+        performUpdate(context, appWidgetManager, appWidgetIds, changedEventIds, forceFull, true);
+    }
+
+    private void performUpdate(Context context,
+            AppWidgetManager appWidgetManager, int[] appWidgetIds,
+            long[] changedEventIds, boolean forceFull, boolean refreshContent) {
         if (!isWidgetSupported(context)) {
             return;
         }
@@ -257,7 +268,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
 
             // Normal event changes must not reapply the widget shell or its background.
             if (!headerChanged && !backgroundChanged) {
-                appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.events_list);
+                if (refreshContent) appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.events_list);
                 continue;
             }
             RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.appwidget);
@@ -344,7 +355,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
             }
             sHeaders.put(appWidgetId, headerKey);
             sBackgrounds.put(appWidgetId, backgroundKey);
-            appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.events_list);
+            if (full || refreshContent) appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.events_list);
         }
         scheduleHeaderUpdate(context);
     }

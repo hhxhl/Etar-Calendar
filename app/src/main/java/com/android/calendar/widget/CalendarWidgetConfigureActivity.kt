@@ -207,19 +207,14 @@ class CalendarWidgetConfigureActivity : AppCompatActivity() {
             WeekAppWidgetProvider::class.java.name -> WeekAppWidgetProvider()
             else -> null
         }
-        val layoutId = when (providerName) {
-            CalendarAppWidgetProvider::class.java.name -> R.layout.appwidget
-            MonthAppWidgetProvider::class.java.name -> R.layout.month_appwidget
-            WeekAppWidgetProvider::class.java.name -> R.layout.week_appwidget
-            else -> 0
-        }
-        if (provider != null && previousIds == selectedIds && previousTasks == selectedTasks && previousUndated == showUndated && layoutId != 0) {
-            // Only opacity changed: leave the collection adapter and current layout intact.
-            WidgetUtils.updateBackgroundOpacity(this, appWidgetId, layoutId)
-        } else if (provider != null) {
-            provider.onUpdate(this, appWidgetManager, intArrayOf(appWidgetId))
-        } else {
-            Utils.sendUpdateWidgetIntent(this)
+        val contentChanged = previousIds != selectedIds || previousTasks != selectedTasks ||
+            previousUndated != showUndated
+        // Initial installation (or recovery after process death) must build the shell.
+        // Existing widgets update only changed header/background and/or data.
+        when (provider) {
+            is CalendarAppWidgetProvider -> provider.refreshSettings(this, appWidgetManager, appWidgetId, contentChanged)
+            is BaseGridWidgetProvider -> provider.refreshSettings(this, appWidgetManager, appWidgetId, contentChanged)
+            else -> Utils.sendUpdateWidgetIntent(this)
         }
 
         val resultValue = Intent().apply {

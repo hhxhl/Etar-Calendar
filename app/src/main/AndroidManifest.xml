@@ -376,11 +376,6 @@
                 <action android:name="android.intent.action.LOCALE_CHANGED"/>
             </intent-filter>
             <intent-filter>
-                <action android:name="android.intent.action.PROVIDER_CHANGED"/>
-                <data android:scheme="content"/>
-                <data android:host="com.android.calendar"/>
-            </intent-filter>
-            <intent-filter>
                 <action android:name="com.android.calendar.MONTH_APPWIDGET_SCHEDULED_UPDATE"/>
                 <data android:scheme="content"/>
                 <data android:host="com.android.calendar"/>
@@ -406,11 +401,6 @@
                 <action android:name="android.intent.action.DATE_CHANGED"/>
                 <action android:name="android.intent.action.TIME_SET"/>
                 <action android:name="android.intent.action.LOCALE_CHANGED"/>
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.PROVIDER_CHANGED"/>
-                <data android:scheme="content"/>
-                <data android:host="com.android.calendar"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="com.android.calendar.WEEK_APPWIDGET_SCHEDULED_UPDATE"/>
