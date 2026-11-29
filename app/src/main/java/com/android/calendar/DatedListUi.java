@@ -24,12 +24,10 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.function.LongConsumer;
-import java.util.function.Function;
 import java.util.function.IntConsumer;
-import java.util.function.Predicate;
 import ws.xsoh.etar.R;
 
-/** Common layout, date grouping, scroll and date positioning for dated lists. */
+/** Common layout, scroll and date positioning for dated lists. */
 public final class DatedListUi {
     private DatedListUi() {}
     /** Refresh visible time-dependent labels without issuing another database query. */
@@ -147,40 +145,6 @@ public final class DatedListUi {
     }
     public static int topOffset(ListView list) {
         return list.getChildCount() == 0 ? 0 : list.getChildAt(0).getTop();
-    }
-    public static <R> int findHeader(List<R> rows, LocalDate target,
-            Function<R, LocalDate> headerDay, Predicate<R> stop) {
-        int last = -1;
-        for (int i = 0; i < rows.size(); i++) {
-            R row = rows.get(i);
-            if (stop.test(row)) break;
-            LocalDate day = headerDay.apply(row);
-            if (day == null) continue;
-            last = i;
-            if (!day.isBefore(target)) return i;
-        }
-        return last;
-    }
-    /** Input is sorted by display date; null today disables insertion of an empty today header. */
-    public static <T, R> void appendDays(List<R> rows, List<DatedItemsRepository.Item<T>> items,
-            LocalDate today, Function<LocalDate, R> header,
-            Function<DatedItemsRepository.Item<T>, R> item) {
-        LocalDate previous = null;
-        boolean todayAdded = today == null;
-        for (DatedItemsRepository.Item<T> value : items) {
-            LocalDate date = value.day;
-            if (!date.equals(previous)) {
-                if (!todayAdded && date.isAfter(today)) {
-                    rows.add(header.apply(today));
-                    todayAdded = true;
-                }
-                rows.add(header.apply(date));
-                if (date.equals(today)) todayAdded = true;
-                previous = date;
-            }
-            rows.add(item.apply(value));
-        }
-        if (!todayAdded) rows.add(header.apply(today));
     }
     public static void publishDate(CalendarController controller, Object sender, ZoneId zone, LocalDate day) {
         Time time = new Time(zone.getId());

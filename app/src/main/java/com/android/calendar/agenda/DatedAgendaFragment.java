@@ -35,6 +35,7 @@ import com.android.calendar.ItemStateIcons;
 import com.android.calendar.DatedItemsRepository;
 import com.android.calendar.DatedItemsRepository.AgendaEntry;
 import com.android.calendar.DatedListUi;
+import com.android.calendar.DatedListRows;
 import com.android.calendar.ViewQueryLoader;
 import com.android.calendar.EventCountdown;
 import com.android.calendar.Utils;
@@ -483,7 +484,7 @@ public final class DatedAgendaFragment extends Fragment implements CalendarContr
         if (searchQuery == null) {
             List<DatedItemsRepository.Item<AgendaEntry>> items =
                     DatedItemsRepository.agenda(context, first, last, selected, hideDeclined, signal);
-            DatedListUi.appendDays(result, items,
+            DatedListRows.appendDays(result, items,
                     today.isBefore(first) || today.isAfter(last) ? null : today,
                     date -> new Row(date, null), item -> new Row(item.day, item.value));
             return result;
@@ -510,7 +511,7 @@ public final class DatedAgendaFragment extends Fragment implements CalendarContr
         dated.sort(Comparator.comparing((DatedItemsRepository.Item<Row> item) -> item.day)
                 .thenComparing(item -> !item.value.allDay())
                 .thenComparingLong(item -> item.value.sortTime()));
-        DatedListUi.appendDays(result, dated, null,
+        DatedListRows.appendDays(result, dated, null,
                 day -> new Row(day, null), item -> item.value);
         if (!undated.isEmpty()) {
             result.add(new Row(null, null));
@@ -554,7 +555,7 @@ public final class DatedAgendaFragment extends Fragment implements CalendarContr
             }
             binding = false;
         }
-        if (index < 0) index = DatedListUi.findHeader(rows, anchor.day,
+        if (index < 0) index = DatedListRows.findHeader(rows, anchor.day,
                 row -> !row.isItem() ? row.day : null, row -> row.day == null);
         if (index < 0 && searchQuery != null && !rows.isEmpty()) index = 0;
         if (index >= 0) list.setSelectionFromTop(index, exact ? anchor.offset : 0);

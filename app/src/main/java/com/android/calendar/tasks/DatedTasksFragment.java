@@ -16,6 +16,7 @@ import androidx.fragment.app.Fragment;
 import com.android.calendar.CalendarController;
 import com.android.calendar.DatedItemsRepository;
 import com.android.calendar.DatedListUi;
+import com.android.calendar.DatedListRows;
 import com.android.calendar.tasks.TaskListRows.Row;
 import com.android.calendar.tasks.TaskListRows.Kind;
 import com.android.calendar.Utils;
@@ -184,7 +185,7 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
     }
 
     private int findDay(LocalDate day) {
-        return Math.max(0, DatedListUi.findHeader(rows, day,
+        return Math.max(0, DatedListRows.findHeader(rows, day,
                 row -> row.task == null ? row.day : null, row -> row.kind == Kind.COMPLETED_TOGGLE));
     }
 

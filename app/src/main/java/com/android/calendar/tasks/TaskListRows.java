@@ -1,7 +1,7 @@
 package com.android.calendar.tasks;
 
 import com.android.calendar.DatedItemsRepository;
-import com.android.calendar.DatedListUi;
+import com.android.calendar.DatedListRows;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,7 +65,7 @@ final class TaskListRows {
             if (showUndated) for (DatedItemsRepository.Item<TaskStore.Task> item : undated)
                 rows.add(Row.item(item));
         }
-        DatedListUi.appendDays(rows, dated, pending ? today : null, Row::date, Row::item);
+        DatedListRows.appendDays(rows, dated, pending ? today : null, Row::date, Row::item);
         if (!pending && !undated.isEmpty()) {
             rows.add(Row.section(Kind.UNDATED_HEADER, undated.size()));
             for (DatedItemsRepository.Item<TaskStore.Task> item : undated)
