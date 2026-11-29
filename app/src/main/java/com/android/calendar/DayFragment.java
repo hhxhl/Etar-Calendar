@@ -133,8 +133,9 @@ public class DayFragment extends Fragment implements CalendarController.EventHan
         view.restartCurrentTimeUpdates();
 
         view = (DayView) mViewSwitcher.getNextView();
+        // Prepare formatting for the spare page without starting its clock.
         view.handleOnResume();
-        view.restartCurrentTimeUpdates();
+        view.stopCurrentTimeUpdates();
     }
 
     @Override
@@ -203,6 +204,7 @@ public class DayFragment extends Fragment implements CalendarController.EventHan
 
             next.setSelected(goToTime, ignoreTime, animateToday);
             next.reloadEvents();
+            currentView.stopCurrentTimeUpdates();
             mViewSwitcher.showNext();
             next.requestFocus();
             next.updateTitle();

@@ -4146,11 +4146,10 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         if (mPopup != null) {
             mPopup.dismiss();
         }
-        mPaused = true;
+        stopCurrentTimeUpdates();
         mLastPopupEventID = INVALID_EVENT_ID;
         if (mHandler != null) {
             mHandler.removeCallbacks(mDismissPopup);
-            mHandler.removeCallbacks(mUpdateCurrentTime);
         }
 
         Utils.setSharedPreference(mContext, GeneralPreferences.KEY_DEFAULT_CELL_HEIGHT,
@@ -4187,6 +4186,11 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
     /**
      * Restart the update timer
      */
+    void stopCurrentTimeUpdates() {
+        mPaused = true;
+        if (mHandler != null) mHandler.removeCallbacks(mUpdateCurrentTime);
+    }
+
     public void restartCurrentTimeUpdates() {
         mPaused = false;
         if (mHandler != null) {
@@ -4214,13 +4218,12 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
     class UpdateCurrentTime implements Runnable {
 
         public void run() {
+            if (mPaused) return;
             long currentTime = System.currentTimeMillis();
             mCurrentTime.set(currentTime);
-            //% causes update to occur on 5 minute marks (11:10, 11:15, 11:20, etc.)
-            if (!DayView.this.mPaused) {
-                mHandler.postDelayed(mUpdateCurrentTime, UPDATE_CURRENT_TIME_DELAY
-                        - (currentTime % UPDATE_CURRENT_TIME_DELAY));
-            }
+            // Align the visible page's clock with five-minute boundaries.
+            mHandler.postDelayed(mUpdateCurrentTime, UPDATE_CURRENT_TIME_DELAY
+                    - (currentTime % UPDATE_CURRENT_TIME_DELAY));
             mTodayJulianDay = Time.getJulianDay(currentTime, mCurrentTime.getGmtOffset());
             invalidate();
         }

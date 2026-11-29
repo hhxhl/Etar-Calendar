@@ -667,8 +667,9 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
         invalidateOptionsMenu();
 
         mCalIntentReceiver = Utils.setTimeChangesReceiver(this, mTimeChangesUpdater);
-        // Local tasks are not part of CalendarProvider's observer stream.
-        eventsChanged();
+        // Day/week, agenda and tasks refresh in their own onResume().
+        // Month's CursorLoader does not observe the separate task store while paused.
+        if (mCurrentView == ViewType.MONTH) eventsChanged();
     }
 
 
