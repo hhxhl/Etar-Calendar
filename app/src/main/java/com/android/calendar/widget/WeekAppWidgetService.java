@@ -15,7 +15,6 @@
  */
 package com.android.calendar.widget;
 
-import com.android.calendar.LocalizedDay;
 import java.time.LocalDate;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -56,26 +55,6 @@ public class WeekAppWidgetService extends RemoteViewsService {
     }
 
     static class WeekFactory implements RemoteViewsFactory {
-        private static final String[] INSTANCES_PROJECTION = new String[]{
-                Instances.TITLE,
-                Instances.DISPLAY_COLOR,
-                Instances.ALL_DAY,
-                Instances.START_MINUTE,
-                Instances.START_DAY,
-                Instances.END_DAY,
-                Instances.SELF_ATTENDEE_STATUS,
-                Instances.EVENT_ID,
-                Instances.BEGIN,
-                Instances.END,
-        };
-        private static final int INDEX_TITLE = 0;
-        private static final int INDEX_DISPLAY_COLOR = 1;
-        private static final int INDEX_ALL_DAY = 2;
-        private static final int INDEX_START_MINUTE = 3;
-        private static final int INDEX_START_DAY = 4;
-        private static final int INDEX_END_DAY = 5;
-        private static final int INDEX_SELF_ATTENDEE_STATUS = 6;
-
         private static final String SORT_ORDER = Instances.ALL_DAY + " DESC, "
                 + Instances.START_MINUTE + " ASC, "
                 + Instances.TITLE + " ASC";
@@ -83,9 +62,7 @@ public class WeekAppWidgetService extends RemoteViewsService {
         private static final int MAX_VISIBLE_EVENTS = 5; // Tied to layout: 5 event row slots
 
         private static final int DEFAULT_CELL_HEIGHT_PX = 200;
-        private static final int DAY_NUMBER_HEIGHT_DP = 20;
         private static final int EVENT_ROW_HEIGHT_DP = 15;
-        private static final int OVERFLOW_HEIGHT_DP = 11;
 
         private final Context mContext;
         private final int mAppWidgetId;
@@ -261,18 +238,10 @@ public class WeekAppWidgetService extends RemoteViewsService {
 
             mModel = WeekAppWidgetModel.buildWeek(todayYear, todayMonth, todayDay, firstDayOfWeek, now.getTimeZone());
 
-            // Calculate cell height
-            if (mGridHeightPx > 0) {
-                mCellHeightPx = mGridHeightPx;
-            } else {
-                mCellHeightPx = DEFAULT_CELL_HEIGHT_PX;
-            }
-
-            // Calculate max visible events based on cell height
-            float density = mContext.getResources().getDisplayMetrics().density;
-            int[] limits = BaseGridWidgetProvider.calculateMaxVisibleEvents(
-                    mCellHeightPx, density, DAY_NUMBER_HEIGHT_DP + (LocalizedDay.enabled(mContext) ? 12 : 0),
-                    EVENT_ROW_HEIGHT_DP, OVERFLOW_HEIGHT_DP, MAX_VISIBLE_EVENTS);
+            mCellHeightPx = GridWidgetData.cellHeight(mGridHeightPx, 1,
+                    DEFAULT_CELL_HEIGHT_PX);
+            int[] limits = GridWidgetData.visibleLimits(mContext, mCellHeightPx,
+                    EVENT_ROW_HEIGHT_DP, MAX_VISIBLE_EVENTS);
             mMaxEventsWithoutOverflow = limits[0];
             mMaxEventsWithOverflow = limits[1];
 
@@ -309,42 +278,29 @@ public class WeekAppWidgetService extends RemoteViewsService {
             }
 
             try (Cursor cursor = WidgetTaskRows.queryGrid(mContext, mAppWidgetId,
-                    startMillis, endMillis, INSTANCES_PROJECTION, SORT_ORDER,
+                    startMillis, endMillis, GridWidgetData.PROJECTION, SORT_ORDER,
                     weekStartJulianDay, weekStartJulianDay + BaseGridWidgetProvider.DAYS_PER_WEEK - 1,
                     new WeekAppWidgetProvider())) {
                 if (cursor != null) {
                     while (cursor.moveToNext()) {
-                        String title = cursor.getString(INDEX_TITLE);
-                        if (title == null || title.isEmpty()) {
-                            title = mContext.getString(R.string.widget_no_title);
-                        }
-
-                        int color = cursor.getInt(INDEX_DISPLAY_COLOR);
-                        int displayColor = color;
-                        int allDay = cursor.getInt(INDEX_ALL_DAY);
-                        long displayId = cursor.getLong(cursor.getColumnIndexOrThrow(Instances.EVENT_ID));
-                        long taskId = displayId < -1 ? -displayId - 1 : 0;
-                        int startMinute = cursor.getInt(INDEX_START_MINUTE);
-                        int eventStartDay = cursor.getInt(INDEX_START_DAY);
-                        int eventEndDay = cursor.getInt(INDEX_END_DAY);
-                        boolean isAllDay = allDay == 1 || eventEndDay > eventStartDay;
+                        GridWidgetData.Item item = new GridWidgetData.Item(mContext, cursor);
 
                         // Build time label for timed events
                         String timeLabel = "";
-                        if (!isAllDay) {
-                            timeLabel = formatTimeLabel(startMinute, is24h);
+                        if (!item.spanning) {
+                            timeLabel = formatTimeLabel(item.startMinute, is24h);
                         }
 
                         // Determine which days in the week this event falls on
-                        int fromDayIndex = Math.max(0, eventStartDay - weekStartJulianDay);
-                        int toDayIndex = Math.min(BaseGridWidgetProvider.DAYS_PER_WEEK - 1, eventEndDay - weekStartJulianDay);
+                        int fromDayIndex = Math.max(0, item.startDay - weekStartJulianDay);
+                        int toDayIndex = Math.min(BaseGridWidgetProvider.DAYS_PER_WEEK - 1, item.endDay - weekStartJulianDay);
 
                         for (int dayIdx = fromDayIndex; dayIdx <= toDayIndex; dayIdx++) {
                             // Show time label only on the start day
                             String label = (dayIdx == fromDayIndex) ? timeLabel : "";
                             eventsByDay[dayIdx].add(new WeekAppWidgetModel.EventInfo(
-                                    title, displayColor, isAllDay, startMinute, label, taskId,
-                                    cursor.getString(cursor.getColumnIndexOrThrow(WidgetTaskRows.ITEM_STATE))));
+                                    item.title, item.color, item.spanning, item.startMinute, label, item.taskId,
+                                    item.state));
                         }
                     }
                 }

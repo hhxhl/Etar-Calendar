@@ -15,7 +15,6 @@
  */
 package com.android.calendar.widget;
 
-import com.android.calendar.LocalizedDay;
 import java.time.LocalDate;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -55,38 +54,14 @@ public class MonthAppWidgetService extends RemoteViewsService {
     }
 
     static class MonthFactory implements RemoteViewsFactory {
-        private static final String[] INSTANCES_PROJECTION = new String[]{
-                Instances.START_DAY,
-                Instances.DISPLAY_COLOR,
-                Instances.SELF_ATTENDEE_STATUS,
-                Instances.TITLE,
-                Instances.END_DAY,
-                Instances.ALL_DAY,
-                Instances.START_MINUTE,
-                Instances.EVENT_ID,
-                Instances.BEGIN,
-                Instances.END,
-        };
-        private static final int INDEX_START_DAY = 0;
-        private static final int INDEX_DISPLAY_COLOR = 1;
-        private static final int INDEX_SELF_ATTENDEE_STATUS = 2;
-        private static final int INDEX_TITLE = 3;
-        private static final int INDEX_END_DAY = 4;
-        private static final int INDEX_ALL_DAY = 5;
-
         private static final String SORT_ORDER = Instances.ALL_DAY + " DESC, "
                 + Instances.START_DAY + " ASC, "
                 + Instances.START_MINUTE + " ASC";
         private static final int MAX_VISIBLE_EVENTS = 3; // Tied to layout: 3 event row slots
 
         private static final int DEFAULT_CELL_HEIGHT_PX = 96;
-        // Day number area: 18dp height + 2dp padding
-        private static final int DAY_NUMBER_HEIGHT_DP = 20;
         // Each event chip: 11dp height + 1dp margin
         private static final int EVENT_CHIP_HEIGHT_DP = 12;
-        // Overflow indicator text view height
-        private static final int OVERFLOW_HEIGHT_DP = 11;
-        // Default padding for event rows in dp
 
         private final Context mContext;
         private final int mAppWidgetId;
@@ -252,19 +227,10 @@ public class MonthAppWidgetService extends RemoteViewsService {
             mModel = MonthAppWidgetModel.buildFromCalendar(year, month,
                     year, month, todayDay, firstDayOfWeek, eventsByDay, now.getTimeZone());
 
-            // Calculate cell height to fill available grid space
-            if (mGridHeightPx > 0 && mModel.mCells.size() > 0) {
-                int rows = mModel.mCells.size() / BaseGridWidgetProvider.DAYS_PER_WEEK;
-                mCellHeightPx = mGridHeightPx / rows;
-            } else {
-                mCellHeightPx = DEFAULT_CELL_HEIGHT_PX;
-            }
-
-            // Calculate how many event chips fit in the cell
-            float density = mContext.getResources().getDisplayMetrics().density;
-            int[] limits = BaseGridWidgetProvider.calculateMaxVisibleEvents(
-                    mCellHeightPx, density, DAY_NUMBER_HEIGHT_DP + (LocalizedDay.enabled(mContext) ? 12 : 0),
-                    EVENT_CHIP_HEIGHT_DP, OVERFLOW_HEIGHT_DP, MAX_VISIBLE_EVENTS);
+            mCellHeightPx = GridWidgetData.cellHeight(mGridHeightPx, mModel.mCells.size() / BaseGridWidgetProvider.DAYS_PER_WEEK,
+                    DEFAULT_CELL_HEIGHT_PX);
+            int[] limits = GridWidgetData.visibleLimits(mContext, mCellHeightPx,
+                    EVENT_CHIP_HEIGHT_DP, MAX_VISIBLE_EVENTS);
             mMaxEventsWithoutOverflow = limits[0];
             mMaxEventsWithOverflow = limits[1];
 
@@ -305,36 +271,22 @@ public class MonthAppWidgetService extends RemoteViewsService {
             int gridStartJulianDay = monthStartJulianDay - offset;
 
             try (Cursor cursor = WidgetTaskRows.queryGrid(mContext, mAppWidgetId,
-                    startMillis, endMillis, INSTANCES_PROJECTION, SORT_ORDER,
+                    startMillis, endMillis, GridWidgetData.PROJECTION, SORT_ORDER,
                     monthStartJulianDay, monthEndJulianDay, new MonthAppWidgetProvider())) {
                 if (cursor != null) {
                     while (cursor.moveToNext()) {
-                        int eventStartDay = cursor.getInt(INDEX_START_DAY);
-                        int eventEndDay = cursor.getInt(INDEX_END_DAY);
-                        String title = cursor.getString(INDEX_TITLE);
-                        if (title == null || title.isEmpty()) {
-                            title = mContext.getString(R.string.widget_no_title);
-                        }
-
-                        int color = cursor.getInt(INDEX_DISPLAY_COLOR);
-                        int displayColor = color;
-                        int allDay = cursor.getInt(INDEX_ALL_DAY);
-                        long displayId = cursor.getLong(cursor.getColumnIndexOrThrow(Instances.EVENT_ID));
-                        long taskId = displayId < -1 ? -displayId - 1 : 0;
-
-                        // Determine if this is a spanning event
-                        boolean isSpanning = allDay == 1 || eventEndDay > eventStartDay;
+                        GridWidgetData.Item item = new GridWidgetData.Item(mContext, cursor);
 
                         // Clamp to month boundaries
-                        int fromDay = Math.max(eventStartDay, monthStartJulianDay);
-                        int toDay = Math.min(eventEndDay, monthEndJulianDay);
+                        int fromDay = Math.max(item.startDay, monthStartJulianDay);
+                        int toDay = Math.min(item.endDay, monthEndJulianDay);
 
                         for (int julianDay = fromDay; julianDay <= toDay; julianDay++) {
                             int dayOfMonth = julianDay - monthStartJulianDay + 1;
                             if (dayOfMonth < 1 || dayOfMonth > daysInMonth) continue;
 
                             int spanType;
-                            if (!isSpanning || fromDay == toDay) {
+                            if (!item.spanning || fromDay == toDay) {
                                 spanType = MonthAppWidgetModel.EventChip.SPAN_SINGLE;
                             } else {
                                 // Determine column in grid (0=first, 6=last)
@@ -361,8 +313,8 @@ public class MonthAppWidgetService extends RemoteViewsService {
                                 eventsByDay.put(dayOfMonth, chips);
                             }
                             chips.add(new MonthAppWidgetModel.EventChip(
-                                    title, displayColor, isSpanning, spanType, taskId,
-                                    cursor.getString(cursor.getColumnIndexOrThrow(WidgetTaskRows.ITEM_STATE))));
+                                    item.title, item.color, item.spanning, spanType, item.taskId,
+                                    item.state));
                         }
                     }
                 }
