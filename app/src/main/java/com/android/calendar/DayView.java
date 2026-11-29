@@ -4357,10 +4357,6 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         }
     }
 
-    public static boolean canEditCalendarItem(Context context, Event item) {
-        return CalendarItemAccess.canEdit(context, item);
-    }
-
     /**
      * Sets mSelectionDay and mSelectionHour based on the (x,y) touch position.
      * If the touch position is not within the displayed grid, then this
