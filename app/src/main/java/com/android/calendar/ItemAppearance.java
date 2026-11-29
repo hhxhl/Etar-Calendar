@@ -78,26 +78,26 @@ public final class ItemAppearance {
     }
 
     public static void drawCenteredLine(Canvas canvas, CharSequence value, Paint paint,
-            float left, float right, float baseline, Context context, String state) {
+            float left, float right, float baseline, Context context, ItemState state) {
         drawCenteredLine(canvas, value, paint, left, right, baseline, context, state, null);
     }
 
     public static void drawCenteredLine(Canvas canvas, CharSequence value, Paint paint,
-            float left, float right, float baseline, Context context, String state,
+            float left, float right, float baseline, Context context, ItemState state,
             TodayIndicator indicator) {
         drawLine(canvas, value, paint, left, right, baseline, context, state, indicator,
                 Layout.Alignment.ALIGN_CENTER);
     }
 
     public static void drawStartAlignedLine(Canvas canvas, CharSequence value, Paint paint,
-            float left, float right, float baseline, Context context, String state,
+            float left, float right, float baseline, Context context, ItemState state,
             TodayIndicator indicator) {
         drawLine(canvas, value, paint, left, right, baseline, context, state, indicator,
                 ITEM_ALIGNMENT);
     }
 
     private static void drawLine(Canvas canvas, CharSequence value, Paint paint,
-            float left, float right, float baseline, Context context, String state,
+            float left, float right, float baseline, Context context, ItemState state,
             TodayIndicator indicator, Layout.Alignment alignment) {
         int width = (int) (right - left);
         if (width <= 0) return;

@@ -1,5 +1,7 @@
 package com.android.calendar.widget;
 
+import com.android.calendar.ItemState;
+
 import android.content.Context;
 import android.database.Cursor;
 import android.provider.CalendarContract.Instances;
@@ -27,7 +29,8 @@ final class GridWidgetData {
     }
 
     static final class Item {
-        final String title, state;
+        final String title;
+        final ItemState state;
         final int color, startDay, endDay, startMinute;
         final long taskId;
         final boolean spanning;
@@ -43,7 +46,7 @@ final class GridWidgetData {
                     || endDay > startDay;
             long displayId = cursor.getLong(cursor.getColumnIndexOrThrow(Instances.EVENT_ID));
             taskId = displayId < -1 ? -displayId - 1 : 0;
-            state = cursor.getString(cursor.getColumnIndexOrThrow(WidgetTaskRows.ITEM_STATE));
+            state = ItemState.fromSnapshot(cursor.getString(cursor.getColumnIndexOrThrow(WidgetTaskRows.ITEM_STATE)));
         }
     }
 }

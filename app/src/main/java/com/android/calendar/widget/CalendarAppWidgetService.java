@@ -329,11 +329,11 @@ public class CalendarAppWidgetService extends RemoteViewsService {
                 if (event.id < -1) {
                     if (event.taskHasDeadline && !event.taskDeadlineAllDay)
                         minUpdateTime = Math.min(minUpdateTime,
-                                com.android.calendar.ItemStateSymbols.nextTimedTransition(
+                                com.android.calendar.ItemState.nextTimedTransition(
                                         event.taskDeadline, event.taskDeadline, true, event.taskCompleted, now));
                 } else if (!event.allDay) {
                     minUpdateTime = Math.min(minUpdateTime,
-                            com.android.calendar.ItemStateSymbols.nextTimedTransition(
+                            com.android.calendar.ItemState.nextTimedTransition(
                                     event.start, event.end, false, false, now));
                 }
                 if (event.allDay) continue;

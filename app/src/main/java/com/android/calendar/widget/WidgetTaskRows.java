@@ -7,7 +7,7 @@ import android.net.Uri;
 import android.provider.CalendarContract.Attendees;
 import android.provider.CalendarContract.Instances;
 import com.android.calendar.Event;
-import com.android.calendar.ItemStateSymbols;
+import com.android.calendar.ItemState;
 import com.android.calendar.Utils;
 import java.time.ZoneId;
 import ws.xsoh.etar.R;
@@ -62,10 +62,10 @@ final class WidgetTaskRows {
             boolean task = cursor.getLong(id) < -1;
             if (task) {
                 if (cursor.getInt(noDeadline) != 0 || cursor.getInt(dueAllDay) != 0) continue;
-                next = Math.min(next, ItemStateSymbols.nextTimedTransition(
+                next = Math.min(next, ItemState.nextTimedTransition(
                         cursor.getLong(due), cursor.getLong(due), true, cursor.getInt(done) != 0, now));
             } else if (cursor.getInt(allDay) == 0) {
-                next = Math.min(next, ItemStateSymbols.nextTimedTransition(
+                next = Math.min(next, ItemState.nextTimedTransition(
                         cursor.getLong(begin), cursor.getLong(end), false, false, now));
             }
         }
@@ -170,16 +170,16 @@ final class WidgetTaskRows {
         for (Object[] row : rows) {
             if (title >= 0 && begin >= 0 && end >= 0 && id >= 0) {
                 boolean wholeDay = number(row, allDay) != 0;
-                String symbol = number(row, id) < -1
-                        ? ItemStateSymbols.task(number(row, projection.length) != 0,
+                ItemState state = number(row, id) < -1
+                        ? ItemState.task(number(row, projection.length) != 0,
                                 number(row, projection.length + 6) != 0,
                                 number(row, projection.length + 2) != 0 ? null : number(row, projection.length + 3),
                                 number(row, projection.length + 4) != 0, zone, now)
-                        : ItemStateSymbols.event(number(row, begin), number(row, end), wholeDay, zone, now);
+                        : ItemState.event(number(row, begin), number(row, end), wholeDay, zone, now);
                 String label = row[title] == null || row[title].toString().isEmpty()
                         ? context.getString(R.string.no_title_label) : row[title].toString();
                 row[title] = label;
-                row[projection.length + 7] = symbol;
+                row[projection.length + 7] = state.name();
             }
             result.addRow(row);
         }

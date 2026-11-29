@@ -15,6 +15,8 @@
  */
 package com.android.calendar.widget;
 
+import com.android.calendar.ItemState;
+
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
@@ -80,7 +82,8 @@ class WeekAppWidgetModel {
     }
 
     static class EventInfo {
-        final String title, itemState;
+        final String title;
+        final ItemState itemState;
         final int color;
         final boolean isAllDay;
         final int startMinute;
@@ -95,7 +98,7 @@ class WeekAppWidgetModel {
             this(title, color, isAllDay, startMinute, timeLabel, taskId, null);
         }
 
-        EventInfo(String title, int color, boolean isAllDay, int startMinute, String timeLabel, long taskId, String itemState) {
+        EventInfo(String title, int color, boolean isAllDay, int startMinute, String timeLabel, long taskId, ItemState itemState) {
             this.itemState = itemState;
             this.taskId = taskId;
             this.title = title;

@@ -16,6 +16,8 @@
 
 package com.android.calendar.widget;
 
+import com.android.calendar.ItemState;
+
 import android.content.Context;
 import android.database.Cursor;
 import android.text.TextUtils;
@@ -121,7 +123,7 @@ class CalendarAppWidgetModel {
                 continue;
             }
             boolean overdue = pendingTask && hasDeadline
-                    && com.android.calendar.ItemStateSymbols.isTaskOverdue(
+                    && com.android.calendar.ItemState.isTaskOverdue(
                     false, deadline, deadlineAllDay, java.time.ZoneId.of(tz), mNow);
             String displayTitle = title;
             if (overdue && endDay < mTodayJulianDay && allDay) {
@@ -138,7 +140,7 @@ class CalendarAppWidgetModel {
             int i = mEventInfos.size();
             EventInfo info = populateEventInfo(eventId, allDay, start, end, startDay, endDay, displayTitle,
                     location, color, selfStatus, taskRange);
-            info.itemState = stateColumn < 0 ? null : cursor.getString(stateColumn);
+            info.itemState = stateColumn < 0 ? null : ItemState.fromSnapshot(cursor.getString(stateColumn));
             info.taskCompleted = eventId < -1 && !pendingTask;
             info.taskHasDeadline = hasDeadline;
             info.taskDeadline = deadline;
@@ -200,7 +202,7 @@ class CalendarAppWidgetModel {
             info.title = TextUtils.isEmpty(task.title) ? mContext.getString(R.string.no_title_label) : task.title;
             info.visibTitle = View.VISIBLE;
             info.color = com.android.calendar.tasks.TaskAppearance.displayColor(mContext, task);
-            info.itemState = com.android.calendar.ItemStateSymbols.todo(task.done);
+            info.itemState = com.android.calendar.ItemState.undatedTask(task.done);
             undated.add(new RowInfo(RowInfo.TYPE_MEETING, mEventInfos.size()));
             mEventInfos.add(info);
         }
@@ -326,7 +328,8 @@ class CalendarAppWidgetModel {
         int visibWhere; // Visibility value for Where textview (View.GONE or View.VISIBLE)
         String where;
         int visibTitle; // Visibility value for Title textview (View.GONE or View.VISIBLE)
-        String title, itemState;
+        String title;
+        ItemState itemState;
         int status;
         int selfAttendeeStatus;
 

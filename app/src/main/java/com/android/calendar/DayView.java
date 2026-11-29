@@ -2735,7 +2735,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         // Check if we have already initialized the StaticLayout and that
         // the width hasn't changed (due to vertical resizing which causes
         // re-layout of events at min height)
-        String marker = ItemStateSymbols.forEvent(mContext, event, mCurrentTime.toMillis());
+        ItemState marker = ItemState.forEvent(mContext, event, mCurrentTime.toMillis());
         if (layout == null || r.width() != layout.getWidth()
                 || !ItemStateIcons.hasState(layout.getText(), marker)) {
             TextPaint textPaint = new TextPaint(paint);

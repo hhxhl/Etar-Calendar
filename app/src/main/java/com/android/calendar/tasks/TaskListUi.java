@@ -5,7 +5,7 @@ import android.view.View;
 import android.widget.CheckBox;
 import android.widget.Spinner;
 import android.widget.TextView;
-import com.android.calendar.ItemStateSymbols;
+import com.android.calendar.ItemState;
 import com.android.calendar.ItemStateIcons;
 import com.android.calendar.ItemAppearance;
 import com.android.calendar.EventCountdown;
@@ -40,9 +40,9 @@ public final class TaskListUi {
         return new ItemStateIcons.CompletionMarker(context);
     }
 
-    private static String stateSymbol(TaskStore.Task task, boolean checked, ZoneId zone, long now) {
-        return task.displayTime() == null ? ItemStateSymbols.todo(checked)
-                : ItemStateSymbols.task(checked, task.inProgress, task.due, task.allDay, zone, now);
+    private static ItemState stateForTask(TaskStore.Task task, boolean checked, ZoneId zone, long now) {
+        return task.displayTime() == null ? ItemState.undatedTask(checked)
+                : ItemState.task(checked, task.inProgress, task.due, task.allDay, zone, now);
     }
 
     /** Read-only task presentation, shared by the reminders list and global search. */
@@ -51,7 +51,7 @@ public final class TaskListUi {
         int color = ItemAppearance.bindRow(root,
                 TaskAppearance.displayColor(root.getContext(), task), title);
         ItemAppearance.setTextColor(color, details);
-        ItemStateIcons.bindMarker(marker, stateSymbol(task, task.done, zone, now), color);
+        ItemStateIcons.bindMarker(marker, stateForTask(task, task.done, zone, now), color);
         ItemAppearance.bindTitle(title, task.title, !task.done, task.done);
         return color;
     }
@@ -80,7 +80,7 @@ public final class TaskListUi {
                     task.allDay ? "UTC" : zone.getId());
             time = startLabel + " – " + dueLabel;
         }
-        boolean overdue = ItemStateSymbols.isTaskOverdue(task.done, task.due, task.allDay, zone, now);
+        boolean overdue = ItemState.isTaskOverdue(task.done, task.due, task.allDay, zone, now);
         return overdue ? time + " · " + context.getString(R.string.tasks_overdue) : time;
     }
 
@@ -107,7 +107,7 @@ public final class TaskListUi {
                                 && !java.util.Objects.equals(task.displayTime(), alarm)));
         }
         String time = String.join(" · ", labels);
-        boolean overdue = task.due != null && ItemStateSymbols.isTaskOverdue(task.done, task.due, task.allDay, zone, now);
+        boolean overdue = task.due != null && ItemState.isTaskOverdue(task.done, task.due, task.allDay, zone, now);
         return overdue ? time + " · " + context.getString(R.string.tasks_overdue) : time;
     }
 
@@ -132,7 +132,7 @@ public final class TaskListUi {
         int color = bindPresentation(root, done, title, task, zone, System.currentTimeMillis());
         done.setContentDescription(context.getString(R.string.tasks_complete) + " " + task.title);
         done.setOnCheckedChangeListener((button, checked) -> {
-            ItemStateIcons.bindMarker(done, stateSymbol(task, checked, zone, System.currentTimeMillis()), color);
+            ItemStateIcons.bindMarker(done, stateForTask(task, checked, zone, System.currentTimeMillis()), color);
             store.complete(task.id, checked, task.displayTime());
             if (afterComplete != null) afterComplete.run();
         });

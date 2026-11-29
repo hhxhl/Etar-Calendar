@@ -15,6 +15,8 @@
  */
 package com.android.calendar.widget;
 
+import com.android.calendar.ItemState;
+
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
@@ -140,7 +142,8 @@ class MonthAppWidgetModel {
         static final int SPAN_MIDDLE = 2;
         static final int SPAN_END = 3;
 
-        final String title, itemState;
+        final String title;
+        final ItemState itemState;
         final int color;
         final boolean isAllDay;
         final int spanType;
@@ -154,7 +157,7 @@ class MonthAppWidgetModel {
             this(title, color, isAllDay, spanType, taskId, null);
         }
 
-        EventChip(String title, int color, boolean isAllDay, int spanType, long taskId, String itemState) {
+        EventChip(String title, int color, boolean isAllDay, int spanType, long taskId, ItemState itemState) {
             this.itemState = itemState;
             this.taskId = taskId;
             this.title = title;

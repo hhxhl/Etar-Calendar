@@ -1549,7 +1549,7 @@ public class MonthWeekEventsView extends SimpleWeekView {
             for (int i = 0; i < Math.min(linesNo, mTextLines.length); i++) {
                 com.android.calendar.ItemAppearance.drawStartAlignedLine(canvas, mTextLines[i], getTextPaint(),
                         mBoundaries.getTextX(), mBoundaries.getTextRightEdge(span), mBoundaries.getTextY(),
-                        getContext(), i == 0 ? com.android.calendar.ItemStateSymbols.forEvent(
+                        getContext(), i == 0 ? com.android.calendar.ItemState.forEvent(
                                 getContext(), mEvent, System.currentTimeMillis()) : null, mTodayIndicator);
                 mBoundaries.moveLinesDown(1);
             }

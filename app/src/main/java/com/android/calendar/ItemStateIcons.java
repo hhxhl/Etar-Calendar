@@ -18,24 +18,24 @@ import ws.xsoh.etar.R;
 public final class ItemStateIcons {
     private ItemStateIcons() {}
 
-    public static int resource(String state) {
+    public static int resource(ItemState state) {
         if (state == null) return 0;
         switch (state) {
-            case ItemStateSymbols.EVENT_FUTURE: return R.drawable.ic_item_event_future;
-            case ItemStateSymbols.EVENT_ACTIVE: return R.drawable.ic_item_event_active;
-            case ItemStateSymbols.EVENT_PAST: return R.drawable.ic_item_event_past;
-            case ItemStateSymbols.TASK_PENDING: return R.drawable.ic_item_task_pending;
-            case ItemStateSymbols.TASK_ACTIVE: return R.drawable.ic_item_task_active;
-            case ItemStateSymbols.TASK_OVERDUE: return R.drawable.ic_item_task_overdue;
-            case ItemStateSymbols.TASK_DONE: return R.drawable.ic_item_task_done;
-            case ItemStateSymbols.TODO_PENDING: return R.drawable.ic_item_todo_pending;
-            case ItemStateSymbols.TODO_DONE: return R.drawable.ic_item_todo_done;
+            case EVENT_FUTURE: return R.drawable.ic_item_event_future;
+            case EVENT_ACTIVE: return R.drawable.ic_item_event_active;
+            case EVENT_PAST: return R.drawable.ic_item_event_past;
+            case TASK_PENDING: return R.drawable.ic_item_task_pending;
+            case TASK_ACTIVE: return R.drawable.ic_item_task_active;
+            case TASK_OVERDUE: return R.drawable.ic_item_task_overdue;
+            case TASK_DONE: return R.drawable.ic_item_task_done;
+            case UNDATED_TASK_PENDING: return R.drawable.ic_item_todo_pending;
+            case UNDATED_TASK_DONE: return R.drawable.ic_item_todo_done;
             default: return 0;
         }
     }
 
     /** Lists use dedicated image content, independent of text and foreground drawing. */
-    public static void bindMarker(View view, String state, int color) {
+    public static void bindMarker(View view, ItemState state, int color) {
         int id = resource(state);
         Drawable icon = id == 0 ? null : view.getContext().getDrawable(id).mutate();
         if (icon != null) icon.setColorFilter(color, PorterDuff.Mode.SRC_IN);
@@ -76,11 +76,11 @@ public final class ItemStateIcons {
         }
     }
 
-    public static CharSequence prefix(Context context, String state, CharSequence title) {
+    public static CharSequence prefix(Context context, ItemState state, CharSequence title) {
         return withIcon(context, state, title);
     }
 
-    private static CharSequence withIcon(Context context, String state, CharSequence text) {
+    private static CharSequence withIcon(Context context, ItemState state, CharSequence text) {
         int id = resource(state);
         if (id == 0) return text;
         SpannableStringBuilder result = new SpannableStringBuilder("\uFFFC");
@@ -89,14 +89,14 @@ public final class ItemStateIcons {
         return result;
     }
 
-    public static boolean hasState(CharSequence text, String state) {
+    public static boolean hasState(CharSequence text, ItemState state) {
         if (!(text instanceof Spanned)) return false;
         Spanned spanned = (Spanned) text;
         MarkerSpan[] spans = spanned.getSpans(0, spanned.length(), MarkerSpan.class);
-        return spans.length > 0 && state.equals(spans[0].state);
+        return spans.length > 0 && state == spans[0].state;
     }
 
-    public static void bindWidget(RemoteViews views, int viewId, String state, boolean visible) {
+    public static void bindWidget(RemoteViews views, int viewId, ItemState state, boolean visible) {
         int id = resource(state);
         views.setViewVisibility(viewId, visible && id != 0 ? View.VISIBLE : View.GONE);
         if (id != 0) views.setImageViewResource(viewId, id);
@@ -104,10 +104,10 @@ public final class ItemStateIcons {
 
     /** The placeholder is never drawn as text. Size and tint follow the surrounding text. */
     private static final class MarkerSpan extends ReplacementSpan {
-        final String state;
+        final ItemState state;
         private final Drawable icon;
 
-        MarkerSpan(Context context, String state, int id) {
+        MarkerSpan(Context context, ItemState state, int id) {
             this.state = state;
             this.icon = context.getDrawable(id).mutate();
         }
