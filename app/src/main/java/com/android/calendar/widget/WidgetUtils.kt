@@ -25,6 +25,7 @@ import com.android.calendar.theme.ThemeUtils.isPureBlackModeEnabled
 import com.android.calendar.theme.model.Theme
 import ws.xsoh.etar.R
 import android.net.Uri
+import android.os.Build
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Attendees
 import android.provider.CalendarContract.Calendars
@@ -69,6 +70,18 @@ object WidgetUtils {
             putStringSet(TASK_LIST_KEY_PREFIX + appWidgetId, ids)
         }
     }
+
+    // Android 16 QPR2 and newer defer legacy collection conversion until the
+    // first host configuration finishes. Older releases still need an initial
+    // update from the configuration activity itself.
+    @JvmStatic
+    fun deferInitialWidgetUpdate(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
+            Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.BAKLAVA_1
+
+    @JvmStatic
+    fun canUpdateWidget(context: Context, appWidgetId: Int): Boolean =
+        !deferInitialWidgetUpdate() || getWidgetCalendarIds(context, appWidgetId) != null
 
     fun getWidgetCalendarIds(context: Context, appWidgetId: Int): Set<String>? {
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {

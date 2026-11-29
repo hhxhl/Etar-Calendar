@@ -283,6 +283,7 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
                 liveTheme ? 0 : dividerColor, liveTheme ? 0 : secondaryColor);
 
         for (int appWidgetId : appWidgetIds) {
+            if (!WidgetUtils.canUpdateWidget(context, appWidgetId)) continue;
             Bundle options = appWidgetManager.getAppWidgetOptions(appWidgetId);
             int gridHeightPx = calculateGridHeightPxFromOptions(context, options);
 

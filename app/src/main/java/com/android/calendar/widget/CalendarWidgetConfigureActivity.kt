@@ -188,6 +188,8 @@ class CalendarWidgetConfigureActivity : AppCompatActivity() {
         val selectedTasks = calendarItems.filter { it.isChecked && it.isTaskList }.map { it.id.toString() }.toSet()
         val previousIds = WidgetUtils.getWidgetCalendarIds(this, appWidgetId)
         val previousTasks = WidgetUtils.getWidgetTaskListIds(this, appWidgetId)
+        val firstConfiguration = intent?.action == AppWidgetManager.ACTION_APPWIDGET_CONFIGURE &&
+            previousIds == null
         WidgetUtils.saveWidgetCalendarIds(this, appWidgetId, selectedIds)
         WidgetUtils.saveWidgetTaskListIds(this, appWidgetId, selectedTasks)
         WidgetUtils.saveBackgroundOpacity(this, appWidgetId,
@@ -209,12 +211,15 @@ class CalendarWidgetConfigureActivity : AppCompatActivity() {
         }
         val contentChanged = previousIds != selectedIds || previousTasks != selectedTasks ||
             previousUndated != showUndated
-        // Initial installation (or recovery after process death) must build the shell.
-        // Existing widgets update only changed header/background and/or data.
-        when (provider) {
-            is CalendarAppWidgetProvider -> provider.refreshSettings(this, appWidgetManager, appWidgetId, contentChanged)
-            is BaseGridWidgetProvider -> provider.refreshSettings(this, appWidgetManager, appWidgetId, contentChanged)
-            else -> Utils.sendUpdateWidgetIntent(this)
+        // On modern Android, the system sends APPWIDGET_UPDATE after the host's
+        // first configuration succeeds. Do not cache a shell whose collection
+        // conversion would be skipped while the configuration is still pending.
+        if (!firstConfiguration || !WidgetUtils.deferInitialWidgetUpdate()) {
+            when (provider) {
+                is CalendarAppWidgetProvider -> provider.refreshSettings(this, appWidgetManager, appWidgetId, contentChanged)
+                is BaseGridWidgetProvider -> provider.refreshSettings(this, appWidgetManager, appWidgetId, contentChanged)
+                else -> Utils.sendUpdateWidgetIntent(this)
+            }
         }
 
         val resultValue = Intent().apply {

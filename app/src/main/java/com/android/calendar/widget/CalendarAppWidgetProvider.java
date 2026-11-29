@@ -234,6 +234,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
         if (appWidgetIds == null || appWidgetIds.length == 0) return;
         // Launch over to service so it can perform update
         for (int appWidgetId : appWidgetIds) {
+            if (!WidgetUtils.canUpdateWidget(context, appWidgetId)) continue;
             if (LOGD) Log.d(TAG, "Building widget update...");
             boolean full = forceFull || !sHeaders.containsKey(appWidgetId)
                     || !sBackgrounds.containsKey(appWidgetId)
