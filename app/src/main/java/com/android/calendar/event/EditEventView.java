@@ -549,82 +549,9 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
     }
 
     private void showDateSet(boolean lunar) {
-        java.time.LocalDate start = java.time.LocalDate.of(mStartTime.getYear(), mStartTime.getMonth() + 1, mStartTime.getDay());
-        if (lunar) {
-            showLunarRule(start);
-            return;
-        }
-        android.widget.EditText input = new android.widget.EditText(mActivity);
-        String existing = mModel.mRdate;
-        if (!TextUtils.isEmpty(existing) && mModification == Utils.MODIFY_ALL_FOLLOWING) {
-            existing = com.android.calendar.RDateSupport.encode(
-                    com.android.calendar.RDateSupport.dates(existing).tailSet(mModel.mOriginalStart, true));
-        }
-        input.setText(TextUtils.isEmpty(existing) ? start.toString() + "\n" : com.android.calendar.RDateSupport.isoDates(existing));
-        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        AlertDialog dialog = new MaterialAlertDialogBuilder(mActivity)
-                .setTitle(lunar ? R.string.repeat_lunar_yearly : R.string.repeat_rdate)
-                .setMessage(lunar ? R.string.repeat_lunar_hint : R.string.repeat_rdate_hint)
-                .setView(input).setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, null).create();
-        dialog.setOnShowListener(v -> dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener(button -> {
-            try {
-                String dates = com.android.calendar.RDateSupport.parseIsoDates(input.getText().toString());
-                applyDateSet(dates, null);
-                dialog.dismiss();
-            } catch (RuntimeException ex) {
-                input.setError(mActivity.getText(R.string.repeat_invalid_dates));
-            }
-        }));
-        dialog.show();
-    }
-
-    private void showLunarRule(java.time.LocalDate start) {
-        String[] current = (mModel.mLunarRule == null
-                ? com.android.calendar.RDateSupport.ruleFor(start) : mModel.mLunarRule).split(",");
-        LinearLayout form = new LinearLayout(mActivity);
-        form.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (24 * mActivity.getResources().getDisplayMetrics().density);
-        form.setPadding(pad, 0, pad, 0);
-        android.widget.NumberPicker month = new android.widget.NumberPicker(mActivity);
-        month.setMinValue(1); month.setMaxValue(12);
-        android.widget.NumberPicker day = new android.widget.NumberPicker(mActivity);
-        day.setMinValue(1); day.setMaxValue(30);
-        month.setValue(Integer.parseInt(current[0]));
-        day.setValue(Integer.parseInt(current[1]));
-        android.widget.CheckBox leap = new android.widget.CheckBox(mActivity);
-        leap.setText(R.string.repeat_lunar_leap);
-        leap.setChecked("1".equals(current[2]));
-        LinearLayout row = new LinearLayout(mActivity);
-        LinearLayout monthColumn = new LinearLayout(mActivity);
-        monthColumn.setOrientation(LinearLayout.VERTICAL);
-        android.widget.TextView monthLabel = new android.widget.TextView(mActivity);
-        monthLabel.setText(R.string.repeat_lunar_month);
-        monthColumn.addView(monthLabel); monthColumn.addView(month);
-        LinearLayout dayColumn = new LinearLayout(mActivity);
-        dayColumn.setOrientation(LinearLayout.VERTICAL);
-        android.widget.TextView dayLabel = new android.widget.TextView(mActivity);
-        dayLabel.setText(R.string.repeat_lunar_day);
-        dayColumn.addView(dayLabel); dayColumn.addView(day);
-        row.addView(monthColumn, new LinearLayout.LayoutParams(0, -2, 1f));
-        row.addView(dayColumn, new LinearLayout.LayoutParams(0, -2, 1f));
-        form.addView(row); form.addView(leap);
-        new MaterialAlertDialogBuilder(mActivity).setTitle(R.string.repeat_lunar_yearly)
-                .setMessage(R.string.repeat_lunar_policy).setView(form)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    String rule = month.getValue() + "," + day.getValue() + "," + (leap.isChecked() ? "1" : "0");
-                    java.time.LocalDate from = start;
-                    if (!TextUtils.isEmpty(mModel.mRdate) && mModification != Utils.MODIFY_ALL_FOLLOWING) {
-                        from = java.time.Instant.ofEpochMilli(com.android.calendar.RDateSupport.dates(mModel.mRdate).first())
-                                .atOffset(java.time.ZoneOffset.UTC).toLocalDate();
-                    }
-                    try {
-                        applyDateSet(com.android.calendar.RDateSupport.lunarDates(from, rule), rule);
-                    } catch (RuntimeException ex) {
-                        android.widget.Toast.makeText(mActivity, R.string.repeat_invalid_dates, android.widget.Toast.LENGTH_LONG).show();
-                    }
-                }).show();
+        java.time.LocalDate start = java.time.LocalDate.of(mStartTime.getYear(),
+                mStartTime.getMonth() + 1, mStartTime.getDay());
+        RecurrenceDateDialog.show(mActivity, mModel, mModification, start, lunar, this::applyDateSet);
     }
 
     private void applyDateSet(String dates, String rule) {
