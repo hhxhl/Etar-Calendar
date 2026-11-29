@@ -210,33 +210,20 @@ public final class ItemAppearance {
     }
 
     public static void tintWidgetIcon(Context context, RemoteViews views, int iconId, int displayColor) {
-        if (com.android.calendar.widget.WidgetUtils.usesLiveTheme(context)) {
-            views.setColorStateList(iconId, "setImageTintList",
-                    ColorStateList.valueOf(foreground(displayColor, false)),
-                    ColorStateList.valueOf(foreground(displayColor, true)));
-        } else {
-            views.setColorStateList(iconId, "setImageTintList",
-                    ColorStateList.valueOf(foreground(context, displayColor)));
-        }
+        views.setColorStateList(iconId, "setImageTintList",
+                ColorStateList.valueOf(foreground(displayColor, false)),
+                ColorStateList.valueOf(foreground(displayColor, true)));
     }
 
     public static void bindWidget(Context context, RemoteViews views, int displayColor,
             int backgroundId, int barId, int... textIds) {
-        // Resolve the palette once per item. The host can switch both colors
-        // together when using the live system theme.
-        if (com.android.calendar.widget.WidgetUtils.usesLiveTheme(context)) {
-            int light = foreground(displayColor, false);
-            int dark = foreground(displayColor, true);
-            views.setColorStateList(backgroundId, "setImageTintList",
-                    ColorStateList.valueOf(light), ColorStateList.valueOf(dark));
-            views.setColorInt(barId, "setBackgroundColor", light, dark);
-            for (int textId : textIds) views.setColorInt(textId, "setTextColor", light, dark);
-        } else {
-            int color = foreground(context, displayColor);
-            views.setColorStateList(backgroundId, "setImageTintList", ColorStateList.valueOf(color));
-            views.setInt(barId, "setBackgroundColor", color);
-            for (int textId : textIds) views.setTextColor(textId, color);
-        }
+        // The launcher selects the matching foreground and chip colors for its system theme.
+        int light = foreground(displayColor, false);
+        int dark = foreground(displayColor, true);
+        views.setColorStateList(backgroundId, "setImageTintList",
+                ColorStateList.valueOf(light), ColorStateList.valueOf(dark));
+        views.setColorInt(barId, "setBackgroundColor", light, dark);
+        for (int textId : textIds) views.setColorInt(textId, "setTextColor", light, dark);
         // Tint first, then apply the same alpha as Canvas and ordinary Views.
         views.setInt(backgroundId, "setImageAlpha", BACKGROUND_ALPHA);
     }

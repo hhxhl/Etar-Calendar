@@ -20,9 +20,6 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import com.android.calendar.theme.ThemeUtils
-import com.android.calendar.theme.ThemeUtils.isPureBlackModeEnabled
-import com.android.calendar.theme.model.Theme
 import ws.xsoh.etar.R
 import android.net.Uri
 import android.os.Build
@@ -125,43 +122,22 @@ object WidgetUtils {
         prefs.edit { putInt(OPACITY_KEY_PREFIX + appWidgetId, opacity.coerceIn(0, 100)) }
     }
 
-    @JvmStatic
-    fun usesLiveTheme(context: Context): Boolean =
-        ThemeUtils.getTheme(context) == Theme.SYSTEM
-
-    // Use the same background shape and host-resolved color for every widget.
+    // Background and foreground colors are resolved by the launcher from system resources.
     @Suppress("UNUSED_PARAMETER")
     @JvmStatic
     fun applyWidgetBackground(context: Context, views: android.widget.RemoteViews,
                               rootId: Int, appWidgetId: Int) {
-        val color = when (ThemeUtils.getTheme(context)) {
-            Theme.SYSTEM -> if (context.isPureBlackModeEnabled)
-                R.color.widget_live_background_black else R.color.widget_live_background
-            Theme.LIGHT -> R.color.widget_background_light
-            Theme.DARK -> if (context.isPureBlackModeEnabled)
-                R.color.bg_black else R.color.widget_background_dark
-            Theme.BLACK -> R.color.bg_black
-        }
-        val id = R.id.widget_background_image
-        // The rounded surface is already declared in each widget layout.
-        // Replacing the white source drawable on every update can flash before tint is applied.
-        // Resolve at RemoteViews application time in the host, not the provider.
-        views.setColorStateList(id, "setImageTintList", color)
-        applyOpacity(views, id, getBackgroundOpacity(context, appWidgetId))
+        applyOpacity(views, R.id.widget_background_image, getBackgroundOpacity(context, appWidgetId))
     }
 
     @JvmStatic
-    fun setThemeText(context: Context, views: android.widget.RemoteViews, viewId: Int,
-                     liveColor: Int, fallback: Int) {
-        if (usesLiveTheme(context)) views.setColorStateList(viewId, "setTextColor", liveColor)
-        else views.setTextColor(viewId, fallback)
+    fun setThemeText(views: android.widget.RemoteViews, viewId: Int, color: Int) {
+        views.setColorStateList(viewId, "setTextColor", color)
     }
 
     @JvmStatic
-    fun setThemeLine(context: Context, views: android.widget.RemoteViews, viewId: Int,
-                     liveColor: Int, fallback: Int) {
-        if (usesLiveTheme(context)) views.setInt(viewId, "setBackgroundResource", liveColor)
-        else views.setInt(viewId, "setBackgroundColor", fallback)
+    fun setThemeLine(views: android.widget.RemoteViews, viewId: Int, color: Int) {
+        views.setInt(viewId, "setBackgroundResource", color)
     }
 
     private fun applyOpacity(views: android.widget.RemoteViews, viewId: Int, opacity: Int) {

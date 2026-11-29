@@ -35,7 +35,6 @@ import android.widget.RemoteViews;
 
 import com.android.calendar.Utils;
 import com.android.calendar.calendarcommon2.Time;
-import com.android.calendar.theme.ThemeUtils;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -257,19 +256,9 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
                     ? context.getString(R.string.widget_special_countdown, special.names(), special.days)
                     : festivalToday ? special.festival : special.term;
             String secondary = festivalToday ? special.term : "";
-            int headerTextColor = WidgetHeaderUtils.accentColor(context);
-            int dividerColor = WidgetHeaderUtils.dividerColor(context);
-            int festivalColor = WidgetHeaderUtils.festivalColor(context);
-            boolean liveTheme = WidgetUtils.usesLiveTheme(context);
-            List<?> theme = Arrays.asList(ThemeUtils.INSTANCE.getTheme(context),
-                    Utils.getSharedPreference(context, "pref_pure_black_night_mode", false),
-                    liveTheme ? "" : ThemeUtils.INSTANCE.getSuffix(context));
             List<?> headerKey = Arrays.asList(today, Utils.getTimeZone(context, null), locale,
-                    weekday, lunar, marker, primary, secondary, festivalToday, theme,
-                    liveTheme ? 0 : headerTextColor, liveTheme ? 0 : dividerColor,
-                    liveTheme ? 0 : festivalColor);
-            List<?> backgroundKey = Arrays.asList(theme,
-                    WidgetUtils.getBackgroundOpacity(context, appWidgetId));
+                    weekday, lunar, marker, primary, secondary, festivalToday);
+            List<?> backgroundKey = Arrays.asList(WidgetUtils.getBackgroundOpacity(context, appWidgetId));
             android.os.Bundle options = appWidgetManager.getAppWidgetOptions(appWidgetId);
             boolean landscape = context.getResources().getConfiguration().orientation
                     == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
@@ -311,23 +300,13 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
                 if (!marker.isEmpty()) {
                     views.setTextColor(R.id.widget_holiday_marker, WidgetHeaderUtils.markerColor(marker));
                 }
-                if (liveTheme) {
-                    for (int id : new int[]{R.id.day_of_week, R.id.date, R.id.widget_lunar_day}) {
-                        views.setColorStateList(id, "setTextColor", R.color.widget_live_accent);
-                    }
-                    views.setColorStateList(R.id.iv_settings, "setImageTintList", R.color.widget_live_accent);
-                    for (int id : new int[]{R.id.widget_header_divider, R.id.widget_date_lunar_divider,
-                            R.id.widget_lunar_weekday_divider}) {
-                        views.setInt(id, "setBackgroundResource", R.color.widget_live_divider);
-                    }
-                } else {
-                    views.setTextColor(R.id.day_of_week, headerTextColor);
-                    views.setTextColor(R.id.date, headerTextColor);
-                    views.setTextColor(R.id.widget_lunar_day, headerTextColor);
-                    views.setInt(R.id.iv_settings, "setColorFilter", headerTextColor);
-                    views.setInt(R.id.widget_header_divider, "setBackgroundColor", dividerColor);
-                    views.setInt(R.id.widget_date_lunar_divider, "setBackgroundColor", dividerColor);
-                    views.setInt(R.id.widget_lunar_weekday_divider, "setBackgroundColor", dividerColor);
+                for (int id : new int[]{R.id.day_of_week, R.id.date, R.id.widget_lunar_day}) {
+                    views.setColorStateList(id, "setTextColor", R.color.widget_live_accent);
+                }
+                views.setColorStateList(R.id.iv_settings, "setImageTintList", R.color.widget_live_accent);
+                for (int id : new int[]{R.id.widget_header_divider, R.id.widget_date_lunar_divider,
+                        R.id.widget_lunar_weekday_divider}) {
+                    views.setInt(id, "setBackgroundResource", R.color.widget_live_divider);
                 }
                 views.setViewVisibility(R.id.widget_lunar_weekday_divider,
                         lunar.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
@@ -337,11 +316,9 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
                         primary.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
                 views.setViewVisibility(R.id.widget_special_term,
                         secondary.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
-                WidgetUtils.setThemeText(context, views, R.id.widget_special_dates,
-                        festivalToday ? R.color.widget_live_festival : R.color.widget_live_accent,
-                        festivalToday ? festivalColor : headerTextColor);
-                WidgetUtils.setThemeText(context, views, R.id.widget_special_term,
-                        R.color.widget_live_accent, headerTextColor);
+                WidgetUtils.setThemeText(views, R.id.widget_special_dates,
+                        festivalToday ? R.color.widget_live_festival : R.color.widget_live_accent);
+                WidgetUtils.setThemeText(views, R.id.widget_special_term, R.color.widget_live_accent);
 
                 views.setOnClickPendingIntent(R.id.header,
                         WidgetUtils.getLaunchCalendarPendingIntent(context, appWidgetId, millis));

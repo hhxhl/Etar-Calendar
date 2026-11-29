@@ -7,13 +7,10 @@ import android.view.View;
 import android.widget.RemoteViews;
 import java.time.ZoneId;
 
-import androidx.core.content.ContextCompat;
-import androidx.core.graphics.ColorUtils;
 
 import com.android.calendar.LocalizationSettings;
 import com.android.calendar.LunarUtils;
 import com.android.calendar.LocalizedDay;
-import com.android.calendar.theme.DynamicThemeKt;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -23,26 +20,6 @@ import ws.xsoh.etar.R;
 /** Shared widget header presentation, independent of widget refresh scheduling. */
 final class WidgetHeaderUtils {
     private WidgetHeaderUtils() {}
-
-    private static int background(Context context) {
-        return ContextCompat.getColor(context, DynamicThemeKt.getWidgetBackgroundStyle(context));
-    }
-
-    static int accentColor(Context context) {
-        boolean dark = ColorUtils.calculateLuminance(background(context)) < 0.5;
-        return ContextCompat.getColor(context, dark ? R.color.etar_primary_dark
-                : R.color.etar_primary_light);
-    }
-
-    static int secondaryColor(Context context) {
-        return ColorUtils.blendARGB(DynamicThemeKt.getColor(context, "widget_text"),
-                background(context), 0.28f);
-    }
-
-    static int dividerColor(Context context) {
-        return ColorUtils.blendARGB(background(context),
-                DynamicThemeKt.getColor(context, "widget_text"), 0.28f);
-    }
 
     static void scheduleMidnight(Context context, PendingIntent intent, ZoneId zone) {
         long midnight = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
@@ -56,33 +33,27 @@ final class WidgetHeaderUtils {
         String label = LocalizedDay.combined(context, date);
         views.setTextViewText(labelId, label);
         views.setViewVisibility(labelId, label.isEmpty() ? View.GONE : View.VISIBLE);
-        WidgetUtils.setThemeText(context, views, labelId, R.color.widget_live_text,
-                DynamicThemeKt.getColor(context, "month_day_number"));
+        WidgetUtils.setThemeText(views, labelId, R.color.widget_live_text);
         if (today) {
-            WidgetUtils.setThemeText(context, views, dayId, R.color.widget_live_on_primary,
-                    DynamicThemeKt.getColor(context, "month_widget_today_text"));
-            views.setInt(dayId, "setBackgroundResource", WidgetUtils.usesLiveTheme(context)
-                    ? R.drawable.widget_today_live : DynamicThemeKt.getDrawableId(context, "month_widget_today_circle"));
+            WidgetUtils.setThemeText(views, dayId, R.color.widget_live_on_primary);
+            views.setInt(dayId, "setBackgroundResource", R.drawable.widget_today_live);
         } else {
-            WidgetUtils.setThemeText(context, views, dayId,
-                    currentMonth ? R.color.widget_live_text : R.color.widget_live_secondary,
-                    DynamicThemeKt.getColor(context, currentMonth ? "month_day_number" : "month_day_number_other"));
+            WidgetUtils.setThemeText(views, dayId,
+                    currentMonth ? R.color.widget_live_text : R.color.widget_live_secondary);
             views.setInt(dayId, "setBackgroundResource", 0);
         }
     }
 
     static void bindGridBorder(Context context, RemoteViews views, int id, boolean visible) {
         views.setViewVisibility(id, visible ? View.VISIBLE : View.GONE);
-        if (visible) WidgetUtils.setThemeLine(context, views, id, R.color.widget_live_grid,
-                DynamicThemeKt.getColor(context, "month_grid_lines"));
+        if (visible) WidgetUtils.setThemeLine(views, id, R.color.widget_live_grid);
     }
 
     static void bindOverflow(Context context, RemoteViews views, int id, int extra) {
         views.setViewVisibility(id, extra > 0 ? View.VISIBLE : View.GONE);
         if (extra > 0) {
             views.setTextViewText(id, context.getString(R.string.widget_event_overflow, extra));
-            WidgetUtils.setThemeText(context, views, id, R.color.widget_live_text,
-                    DynamicThemeKt.getColor(context, "month_day_number"));
+            WidgetUtils.setThemeText(views, id, R.color.widget_live_text);
         }
     }
 
@@ -93,10 +64,6 @@ final class WidgetHeaderUtils {
             text.append(value.charAt(i));
         }
         return text.toString();
-    }
-
-    static int festivalColor(Context context) {
-        return LocalizedDay.festivalColor(background(context));
     }
 
     static int markerColor(String marker) {

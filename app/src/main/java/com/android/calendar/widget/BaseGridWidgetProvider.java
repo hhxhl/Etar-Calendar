@@ -29,8 +29,6 @@ import android.util.TypedValue;
 import android.widget.RemoteViews;
 
 import com.android.calendar.Utils;
-import com.android.calendar.theme.DynamicThemeKt;
-import com.android.calendar.theme.ThemeUtils;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -264,31 +262,20 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
         int firstDayOfWeek = Utils.getFirstDayOfWeekAsCalendar(context);
         String[] dowLabels = Utils.getDayOfWeekLabels(firstDayOfWeek);
 
-        int headerTextColor = DynamicThemeKt.getColor(context, "widget_text");
         java.time.LocalDate today = java.time.Instant.ofEpochMilli(now)
                 .atZone(java.time.ZoneId.of(Utils.getTimeZone(context, null))).toLocalDate();
         String lunar = com.android.calendar.LunarUtils.header(context, today, today, today, today, true);
-        int dowTextColor = DynamicThemeKt.getColor(context, "month_day_names_color");
 
         int[] dowIds = getDowViewIds();
-        boolean liveTheme = WidgetUtils.usesLiveTheme(context);
-        int dividerColor = WidgetHeaderUtils.dividerColor(context);
-        int secondaryColor = WidgetHeaderUtils.secondaryColor(context);
-        List<?> theme = Arrays.asList(ThemeUtils.INSTANCE.getTheme(context),
-                Utils.getSharedPreference(context, "pref_pure_black_night_mode", false),
-                liveTheme ? "" : ThemeUtils.INSTANCE.getSuffix(context));
         List<?> headerKey = Arrays.asList(today, title, lunar, Arrays.asList(dowLabels),
-                Utils.getTimeZone(context, null), firstDayOfWeek, theme,
-                liveTheme ? 0 : headerTextColor, liveTheme ? 0 : dowTextColor,
-                liveTheme ? 0 : dividerColor, liveTheme ? 0 : secondaryColor);
+                Utils.getTimeZone(context, null), firstDayOfWeek);
 
         for (int appWidgetId : appWidgetIds) {
             if (!WidgetUtils.canUpdateWidget(context, appWidgetId)) continue;
             Bundle options = appWidgetManager.getAppWidgetOptions(appWidgetId);
             int gridHeightPx = calculateGridHeightPxFromOptions(context, options);
 
-            List<?> backgroundKey = Arrays.asList(theme,
-                    WidgetUtils.getBackgroundOpacity(context, appWidgetId));
+            List<?> backgroundKey = Arrays.asList(WidgetUtils.getBackgroundOpacity(context, appWidgetId));
             boolean full = forceFull || !sHeaders.containsKey(appWidgetId)
                     || !sBackgrounds.containsKey(appWidgetId)
                     || !Integer.valueOf(gridHeightPx).equals(sGridHeights.get(appWidgetId));
@@ -302,25 +289,17 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
             RemoteViews views = new RemoteViews(context.getPackageName(), getWidgetLayoutId());
 
             if (headerChanged) {
-                WidgetUtils.setThemeLine(context, views, R.id.grid_header_divider,
-                        R.color.widget_live_divider, dividerColor);
+                WidgetUtils.setThemeLine(views, R.id.grid_header_divider, R.color.widget_live_divider);
                 views.setTextViewText(R.id.grid_widget_lunar_title, lunar);
-                WidgetUtils.setThemeText(context, views, R.id.grid_widget_lunar_title,
-                        R.color.widget_live_secondary, secondaryColor);
+                WidgetUtils.setThemeText(views, R.id.grid_widget_lunar_title, R.color.widget_live_secondary);
                 views.setViewVisibility(R.id.grid_widget_lunar_title,
                         lunar.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
-                WidgetUtils.setThemeText(context, views, getTitleViewId(),
-                        R.color.widget_live_text, headerTextColor);
-                if (liveTheme) {
-                    views.setColorStateList(R.id.grid_widget_settings, "setImageTintList", R.color.widget_live_text);
-                } else {
-                    views.setColorStateList(R.id.grid_widget_settings, "setImageTintList",
-                            android.content.res.ColorStateList.valueOf(headerTextColor));
-                }
+                WidgetUtils.setThemeText(views, getTitleViewId(), R.color.widget_live_text);
+                views.setColorStateList(R.id.grid_widget_settings, "setImageTintList", R.color.widget_live_text);
                 views.setTextViewText(getTitleViewId(), title);
                 for (int i = 0; i < DAYS_PER_WEEK; i++) {
                     views.setTextViewText(dowIds[i], dowLabels[i]);
-                    WidgetUtils.setThemeText(context, views, dowIds[i], R.color.widget_live_secondary, dowTextColor);
+                    WidgetUtils.setThemeText(views, dowIds[i], R.color.widget_live_secondary);
                 }
                 views.setOnClickPendingIntent(getHeaderViewId(),
                         WidgetUtils.getLaunchCalendarPendingIntent(context, appWidgetId, now));
