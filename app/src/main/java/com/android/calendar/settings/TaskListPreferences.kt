@@ -7,12 +7,15 @@ import com.android.calendar.colorpicker.ColorPickerDialog
 import com.android.calendar.colorpicker.ColorPickerSwatch.OnColorSelectedListener
 import com.android.calendar.tasks.TaskAlarmReceiver
 import com.android.calendar.tasks.TaskStore
+import com.android.calendar.tasks.TaskListExporter
 import ws.xsoh.etar.R
 
 /** Offline reminder/task list settings. Uses the existing task store and preference UI. */
 class TaskListPreferences : PreferenceFragmentCompat(), OnColorSelectedListener {
     private val listId: Long get() = requireArguments().getLong(ARG_LIST_ID)
     private lateinit var store: TaskStore
+    private val export = SourceExport(this, R.string.tasks_export_success,
+        R.string.tasks_export_error, { listId }, TaskListExporter::export)
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         store = TaskStore.get(requireContext())
@@ -72,6 +75,12 @@ class TaskListPreferences : PreferenceFragmentCompat(), OnColorSelectedListener 
                 }
             }
         })
+        if (list.isLocal()) {
+            screen.addPreference(SourcePreferences.export(context, R.string.tasks_export_list,
+                R.string.tasks_export_list_summary) {
+                store.findList(listId)?.let { export.launch(displayName(it)) }
+            })
+        }
         if (list.isLocal() && listId != 1L) {
             screen.addPreference(SourcePreferences.delete(context, R.string.tasks_delete_list,
                     R.string.tasks_delete_list_confirm, R.string.tasks_delete, android.R.string.cancel) {

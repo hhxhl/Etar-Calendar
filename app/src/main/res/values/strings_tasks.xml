@@ -73,4 +73,8 @@
     <string name="tasks_alarm_custom">Custom (minutes)</string>
     <string name="tasks_invalid_range">Deadline must not precede the start</string>
     <string name="tasks_alarm_missing_date">Choose a corresponding start or deadline, or use a specific time</string>
+    <string name="tasks_export_list">Export list</string>
+    <string name="tasks_export_list_summary">Export all tasks from this list to an .ics file</string>
+    <string name="tasks_export_success">Task list exported successfully</string>
+    <string name="tasks_export_error">Failed to export task list</string>
 </resources>

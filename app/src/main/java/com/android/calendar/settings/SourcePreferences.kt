@@ -74,6 +74,13 @@ internal object SourcePreferences {
         }
     }
 
+    fun export(context: Context, titleRes: Int, summaryRes: Int,
+               onExport: () -> Unit) = Preference(context).apply {
+        setTitle(titleRes)
+        setSummary(summaryRes)
+        setOnPreferenceClickListener { onExport(); true }
+    }
+
     fun information(context: Context, titleRes: Int) = PreferenceCategory(context).apply {
         setTitle(titleRes)
     }

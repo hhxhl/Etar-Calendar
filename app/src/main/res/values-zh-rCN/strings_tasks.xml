@@ -72,4 +72,8 @@
     <string name="tasks_alarm_custom">自定义（分钟）</string>
     <string name="tasks_invalid_range">截止时间不能早于开始时间</string>
     <string name="tasks_alarm_missing_date">请设置相应的开始或截止时间，或使用指定时间</string>
+    <string name="tasks_export_list">导出列表</string>
+    <string name="tasks_export_list_summary">导出列表中的所有任务到 .ics 文件</string>
+    <string name="tasks_export_success">列表导出成功</string>
+    <string name="tasks_export_error">列表导出失败</string>
 </resources>

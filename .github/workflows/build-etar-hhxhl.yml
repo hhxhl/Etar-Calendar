@@ -68,6 +68,7 @@ jobs:
             --tests 'com.android.calendar.TimedEventIndexTest' \
             --tests 'com.android.calendar.TodayIndicatorTest' \
             --tests 'com.android.calendar.month.MonthEventFormatTest' \
+            --tests 'com.android.calendar.tasks.TaskIcalWriterTest' \
             --tests 'com.android.calendar.tasks.TaskListRowsTest' \
             --tests 'com.android.calendar.tasks.TaskRecurrenceEditTest' \
             --tests 'com.android.calendar.tasks.TaskRecurrenceTest' \

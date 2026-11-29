@@ -228,6 +228,21 @@ public final class TaskStore {
             db.update("properties", v, "property_id=?", new String[]{Long.toString(first)});
         }
     }
+    /** Export-only snapshot. Keep backup metadata out of ordinary view queries. */
+    Cursor queryLocalListForExport(long listId) {
+        return getReadableDatabase().rawQuery(
+                "SELECT t._uid,t.title,t.description,t.url,t.dtstart,t.due,t.is_allday,t.tz,"
+                + "t.status,t.completed,t.percent_complete,t.priority,t.rrule,t.created,t.last_modified,"
+                + "a.data0,a.data1,a.data4,t.task_color,t.show_countdown,t.recurrence_anchor,t.repeat_minute,"
+                + "t.rdate,t.exdate "
+                + "FROM tasks t JOIN tasklists l ON l._id=t.list_id "
+                + "LEFT JOIN properties a ON a.property_id=(SELECT MIN(p.property_id) FROM properties p "
+                + "WHERE p.task_id=t._id AND p.mimetype=?) "
+                + "WHERE t.list_id=? AND l.account_type=? AND t._deleted=0 AND t.original_instance_id IS NULL "
+                + "ORDER BY t._id",
+                new String[]{ALARM_MIME, Long.toString(listId), TaskContract.LOCAL_ACCOUNT});
+    }
+
     public List<Task> tasks(long listId) {
         return queryTasks(listId, false, false);
     }
