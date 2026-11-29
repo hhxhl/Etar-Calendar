@@ -59,6 +59,7 @@ final class CalendarChangeObserver {
     }
 
     void requestRefresh() {
+        if (!tasksRegistered && !calendarRegistered) return;
         handler.removeCallbacks(refresh);
         handler.postDelayed(refresh, REFRESH_DELAY_MS);
     }
