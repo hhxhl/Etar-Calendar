@@ -174,6 +174,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
         super.onDeleted(context, appWidgetIds);
         for (int appWidgetId : appWidgetIds) {
             WidgetRefreshScheduler.cancel(context, getUpdateIntent(context, appWidgetId));
+            WidgetUpdates.forget(appWidgetId);
             WidgetUtils.INSTANCE.deleteWidgetCalendarIds(context, appWidgetId);
             sHeaders.remove(appWidgetId);
             sBackgrounds.remove(appWidgetId);

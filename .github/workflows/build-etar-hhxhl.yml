@@ -73,7 +73,8 @@ jobs:
             --tests 'com.android.calendar.tasks.TaskRecurrenceTest' \
             --tests 'com.android.calendar.tasks.TaskTimePresentationTest' \
             --tests 'com.android.calendar.tasks.TaskTimesTest' \
-            --tests 'com.android.calendar.widget.GridWidgetRowsTest'
+            --tests 'com.android.calendar.widget.GridWidgetRowsTest' \
+            --tests 'com.android.calendar.widget.WidgetRefreshGateTest'
 
       - name: Restore release keystore
         env:

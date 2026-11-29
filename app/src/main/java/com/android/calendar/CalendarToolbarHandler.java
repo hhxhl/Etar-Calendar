@@ -1,7 +1,6 @@
 package com.android.calendar;
 
 import android.content.Context;
-import android.os.Handler;
 import android.text.format.DateUtils;
 import android.text.TextUtils;
 import android.text.SpannableString;
@@ -44,22 +43,11 @@ public class CalendarToolbarHandler {
     private long mVisibleStart = Long.MIN_VALUE;
     private long mVisibleEnd = Long.MIN_VALUE;
     private String mTimeZone;
-    private Handler mMidnightHandler = null; // Used to run a time update every midnight
-
-    private final Runnable mTimeUpdater = new Runnable() {
-        @Override
-        public void run() {
-            refresh(mContext);
-        }
-    };
-
-
     public CalendarToolbarHandler(AppCompatActivity context, Toolbar toolbar, int defaultViewType) {
         mContext = context;
         mToolbar = toolbar;
         mCurrentViewType = defaultViewType;
 
-        mMidnightHandler = new Handler();
         mInflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         mStringBuilder = new StringBuilder(50);
         mFormatter = new Formatter(mStringBuilder, Locale.getDefault());
@@ -67,12 +55,10 @@ public class CalendarToolbarHandler {
         refresh(mContext);
     }
 
-    // Sets the time zone and today's Julian day to be used by the adapter.
-    // Also, update the change and resets the midnight update thread.
+    /** The owning Activity handles time and timezone changes. */
     public void refresh(Context context) {
-        mTimeZone = Utils.getTimeZone(context, mTimeUpdater);
+        mTimeZone = Utils.getTimeZone(context, null);
         updateTitle();
-        setMidnightHandler();
     }
 
     public void setCurrentMainView(int viewType) {
@@ -165,19 +151,6 @@ public class CalendarToolbarHandler {
             }
         }
         return LunarUtils.header(mContext, reference, start, end, LocalDate.now(zone), monthOnly);
-    }
-
-    // Sets a thread to run 1 second after midnight and update the current date
-    // This is used to display correctly the date of yesterday/today/tomorrow
-    private void setMidnightHandler() {
-        mMidnightHandler.removeCallbacks(mTimeUpdater);
-        // Set the time updater to run at 1 second after midnight
-        long now = System.currentTimeMillis();
-        Time time = new Time(mTimeZone);
-        time.set(now);
-        long runInMillis = (24 * 3600 - time.getHour() * 3600L - time.getMinute() * 60L -
-                time.getSecond() + 1) * 1000;
-        mMidnightHandler.postDelayed(mTimeUpdater, runInMillis);
     }
 
     /** Use the locale's short weekday without relative-day prefixes (today/yesterday). */

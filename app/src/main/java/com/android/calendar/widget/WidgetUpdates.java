@@ -13,24 +13,18 @@ import ws.xsoh.etar.R;
 public final class WidgetUpdates {
     private WidgetUpdates() {}
 
-    // Only explicitly scheduled grid state refreshes may reuse a snapshot.
-    // Every ordinary data notification invalidates snapshots before notifying the host.
-    private static long generation;
-    private static final java.util.Set<Integer> stateRequests = new java.util.HashSet<>();
+    private static final WidgetRefreshGate refreshGate = new WidgetRefreshGate();
 
-    static synchronized long generation() { return generation; }
+    static long generation() { return refreshGate.generation(); }
 
-    private static synchronized void invalidateSnapshots() {
-        generation++;
-        stateRequests.clear();
-    }
+    private static void invalidateSnapshots() { refreshGate.invalidate(); }
 
-    static synchronized boolean consumeStateRequest(int widgetId) {
-        return stateRequests.remove(widgetId);
-    }
+    static boolean consumeStateRequest(int widgetId) { return refreshGate.consumeState(widgetId); }
+
+    static void forget(int widgetId) { refreshGate.forget(widgetId); }
 
     static void requestStateRefresh(AppWidgetManager manager, int widgetId, int viewId) {
-        synchronized (WidgetUpdates.class) { stateRequests.add(widgetId); }
+        refreshGate.requestState(widgetId);
         manager.notifyAppWidgetViewDataChanged(widgetId, viewId);
     }
 

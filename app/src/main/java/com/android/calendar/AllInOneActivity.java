@@ -207,20 +207,26 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
     private final Runnable mHomeTimeUpdater = new Runnable() {
         @Override
         public void run() {
+            if (mPaused) return;
+            String previousZone = mTimeZone;
             mTimeZone = Utils.getTimeZone(AllInOneActivity.this, mHomeTimeUpdater);
             updateSecondaryTitleFields(-1);
             AllInOneActivity.this.invalidateOptionsMenu();
-            Utils.setMidnightUpdater(mHandler, mTimeChangesUpdater, mTimeZone);
+            if (!TextUtils.equals(previousZone, mTimeZone)) {
+                if (mCalendarToolbarHandler != null) mCalendarToolbarHandler.refresh(AllInOneActivity.this);
+                Utils.setMidnightUpdater(mHandler, mTimeChangesUpdater, mTimeZone);
+            }
         }
     };
     // runs every midnight/time changes and refreshes the today icon
     private final Runnable mTimeChangesUpdater = new Runnable() {
         @Override
         public void run() {
+            if (mPaused) return;
             mTimeZone = Utils.getTimeZone(AllInOneActivity.this, mHomeTimeUpdater);
+            if (mCalendarToolbarHandler != null) mCalendarToolbarHandler.refresh(AllInOneActivity.this);
             if ((mCurrentView == ViewType.TASKS || mCurrentView == ViewType.AGENDA) && mController != null) {
-                if (mCalendarToolbarHandler != null) mCalendarToolbarHandler.refresh(AllInOneActivity.this);
-                else if (mToolbar != null) updateTaskTabletTitle(mController.getTime());
+                if (mCalendarToolbarHandler == null && mToolbar != null) updateTaskTabletTitle(mController.getTime());
                 eventsChanged();
             }
             AllInOneActivity.this.invalidateOptionsMenu();
@@ -646,6 +652,7 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
             mControlsMenu.setTitle(mHideControls ? mShowString : mHideString);
         }
         mPaused = false;
+        if (mCalendarToolbarHandler != null) mCalendarToolbarHandler.refresh(this);
 
         if (changeObserver.isCalendarRegistered() && mViewEventId != -1 && mIntentEventStartMillis != -1 && mIntentEventEndMillis != -1) {
             long currentMillis = System.currentTimeMillis();
@@ -1310,6 +1317,7 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
                     mHomeTimeUpdater,
                     DateUtils.MINUTE_IN_MILLIS - (millis % DateUtils.MINUTE_IN_MILLIS));
         } else if (mHomeTime != null) {
+            mHomeTime.removeCallbacks(mHomeTimeUpdater);
             mHomeTime.setVisibility(View.GONE);
         }
     }

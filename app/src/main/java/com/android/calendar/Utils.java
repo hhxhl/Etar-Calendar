@@ -864,10 +864,7 @@ public class Utils {
             return;
         }
         long now = System.currentTimeMillis();
-        Time time = new Time(timezone);
-        time.set(now);
-        long runInMillis = (24 * 3600 - time.getHour() * 3600L - time.getMinute() * 60L -
-                time.getSecond() + 1) * 1000;
+        long runInMillis = ItemState.nextMidnight(java.time.ZoneId.of(timezone), now) - now + 1000;
         h.removeCallbacks(r);
         h.postDelayed(r, runInMillis);
     }
