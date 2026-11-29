@@ -118,12 +118,15 @@ public class MonthByWeekFragment extends SimpleDayPickerFragment implements
                 // Stop any previous loads while we update the uri
                 stopLoader();
 
-                // Start the loader again
-                mEventUri = updateUri();
-
-                mLoader.setUri(mEventUri);
+                // Invalidate before restarting, and only when the requested range changes.
+                // CursorLoader retains its own content-change flag while stopped.
+                Uri nextUri = updateUri();
+                if (!nextUri.equals(mLoader.getUri())) {
+                    mLoader.setUri(nextUri);
+                    mLoader.onContentChanged();
+                }
+                mEventUri = nextUri;
                 mLoader.startLoading();
-                mLoader.onContentChanged();
                 if (Log.isLoggable(TAG, Log.DEBUG)) {
                     Log.d(TAG, "Started loader with uri: " + mEventUri);
                 }
@@ -392,6 +395,7 @@ public class MonthByWeekFragment extends SimpleDayPickerFragment implements
         mHideDeclined = Utils.getHideDeclinedEvents(mContext);
         if (prevHideDeclined != mHideDeclined && mLoader != null) {
             mLoader.setSelection(updateWhere());
+            mLoader.onContentChanged();
         }
         mDaysPerWeek = Utils.getMDaysPerWeek(mContext);
         updateHeader();
@@ -432,9 +436,10 @@ public class MonthByWeekFragment extends SimpleDayPickerFragment implements
 
     @Override
     public void eventsChanged() {
-        // TODO remove this after b/3387924 is resolved
         if (mLoader != null) {
-            mLoader.forceLoad();
+            // Tasks are outside CalendarProvider; mark the combined snapshot dirty.
+            // A stopped loader will consume this invalidation when it starts again.
+            mLoader.onContentChanged();
         }
     }
 
