@@ -199,7 +199,7 @@ class CalendarAppWidgetModel {
             info.undated = true;
             info.title = TextUtils.isEmpty(task.title) ? mContext.getString(R.string.no_title_label) : task.title;
             info.visibTitle = View.VISIBLE;
-            info.color = com.android.calendar.tasks.TaskCalendarUi.displayColor(mContext, task);
+            info.color = com.android.calendar.tasks.TaskAppearance.displayColor(mContext, task);
             info.itemState = com.android.calendar.ItemStateSymbols.todo(task.done);
             undated.add(new RowInfo(RowInfo.TYPE_MEETING, mEventInfos.size()));
             mEventInfos.add(info);

@@ -49,7 +49,7 @@ public final class TaskListUi {
     public static int bindPresentation(View root, View marker, TextView title, TaskStore.Task task,
             ZoneId zone, long now, TextView... details) {
         int color = ItemAppearance.bindRow(root,
-                TaskCalendarUi.displayColor(root.getContext(), task), title);
+                TaskAppearance.displayColor(root.getContext(), task), title);
         ItemAppearance.setTextColor(color, details);
         ItemStateIcons.bindMarker(marker, stateSymbol(task, task.done, zone, now), color);
         ItemAppearance.bindTitle(title, task.title, !task.done, task.done);

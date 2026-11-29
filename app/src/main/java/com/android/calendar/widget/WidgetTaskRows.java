@@ -11,7 +11,7 @@ import com.android.calendar.ItemStateSymbols;
 import com.android.calendar.Utils;
 import java.time.ZoneId;
 import ws.xsoh.etar.R;
-import com.android.calendar.tasks.TaskCalendarUi;
+import com.android.calendar.tasks.TaskCalendarProjection;
 import java.util.ArrayList;
 import java.util.Comparator;
 
@@ -123,7 +123,7 @@ final class WidgetTaskRows {
             }
         }
         ArrayList<Event> tasks = new ArrayList<>();
-        TaskCalendarUi.append(context, tasks, firstDay, lastDay,
+        TaskCalendarProjection.append(context, tasks, firstDay, lastDay,
                 WidgetUtils.getWidgetTaskListIds(context, widgetId), includeOverdue);
         for (Event task : tasks) {
             Object[] row = new Object[columns.length];

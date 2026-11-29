@@ -231,7 +231,7 @@ public class Event implements Cloneable {
             }
 
             if (cEvents != null) buildEventsFromCursor(events, cEvents, context, startDay, endDay);
-            com.android.calendar.tasks.TaskCalendarUi.append(context, events, startDay, endDay);
+            com.android.calendar.tasks.TaskCalendarProjection.append(context, events, startDay, endDay);
 
         } finally {
             if (cEvents != null) {
