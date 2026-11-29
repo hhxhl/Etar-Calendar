@@ -26,6 +26,30 @@ public final class TaskAlarmReceiver extends BroadcastReceiver {
     // All receiver work runs off the main thread; the idle worker is released.
     private static final ThreadPoolExecutor RESCHEDULE_EXECUTOR = new ThreadPoolExecutor(
             0, 1, 10, TimeUnit.SECONDS, new LinkedBlockingQueue<>());
+    // Process-local record only; a fresh process always checks the database.
+    private static boolean scheduleKnown;
+    private static boolean notificationAllowed;
+    private static boolean exactAllowed;
+    private static Long scheduledDue;
+
+    public static synchronized void ensureScheduled(Context context) {
+        AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        boolean allowed = canNotify(context);
+        boolean exact = manager.canScheduleExactAlarms();
+        if (!scheduleKnown || notificationAllowed != allowed || exactAllowed != exact) {
+            schedule(context);
+        }
+    }
+
+    private static boolean canNotify(Context context) {
+        return Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private static synchronized void invalidateSchedule() {
+        scheduleKnown = false;
+    }
+
     public static void ensureChannel(Context context) {
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL,
@@ -35,23 +59,31 @@ public final class TaskAlarmReceiver extends BroadcastReceiver {
         return PendingIntent.getBroadcast(c,0,new Intent(c,TaskAlarmReceiver.class).setAction(FIRE),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     }
     public static synchronized void schedule(Context c) {
-        AlarmManager manager=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
-        PendingIntent pi=alarm(c);
-        if(Build.VERSION.SDK_INT>=33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
+        AlarmManager manager = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        boolean allowed = canNotify(c);
+        boolean exact = manager.canScheduleExactAlarms();
+        Long next = allowed ? TaskStore.get(c).nextAlarm() : null;
+        if (scheduleKnown && notificationAllowed == allowed && exactAllowed == exact
+                && java.util.Objects.equals(scheduledDue, next)) return;
+
+        scheduleKnown = false;
+        PendingIntent pi = alarm(c);
+        if (next == null) {
             manager.cancel(pi);
-            return;
+        } else {
+            long when = Math.max(System.currentTimeMillis() + 1000, next);
+            try {
+                if (exact) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
+                else manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
+            } catch (SecurityException denied) {
+                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
+                exact = false;
+            }
         }
-        Long next=TaskStore.get(c).nextAlarm();
-        if(next==null){
-            manager.cancel(pi);
-            return;
-        }
-        // Setting the same PendingIntent replaces the existing alarm atomically.
-        long when=Math.max(System.currentTimeMillis()+1000,next);
-        try {
-            if(manager.canScheduleExactAlarms())manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pi);
-            else manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pi);
-        } catch(SecurityException e){manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pi);}
+        notificationAllowed = allowed;
+        exactAllowed = exact;
+        scheduledDue = next;
+        scheduleKnown = true;
     }
     public static void dismiss(Context c,long id) {
         ((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel("task:"+id,1);
@@ -77,6 +109,8 @@ public final class TaskAlarmReceiver extends BroadcastReceiver {
             store.completeAlarm(intent.getLongExtra("id",0), intent.getLongExtra("due", Long.MIN_VALUE));
             return;
         }
+        // A fired alarm is no longer pending; system time/permission changes also invalidate it.
+        invalidateSchedule();
         if (!FIRE.equals(action)) {
             if (Intent.ACTION_TIMEZONE_CHANGED.equals(action) || Intent.ACTION_BOOT_COMPLETED.equals(action)
                     || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) store.refreshRelativeDateAlarms();

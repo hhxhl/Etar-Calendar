@@ -91,7 +91,7 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
         super.onResume();
         refreshItemState.start(list, this::nextStateRefresh);
         loader.start();
-        TaskAlarmReceiver.schedule(requireContext());
+        TaskAlarmReceiver.ensureScheduled(requireContext());
         if (firstResume) {
             firstResume = false;
             pendingScroll = initialDate;

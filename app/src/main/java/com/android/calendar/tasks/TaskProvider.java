@@ -164,7 +164,7 @@ public final class TaskProvider extends ContentProvider {
             for (long id : dismiss) TaskAlarmReceiver.dismiss(getContext(),id);
             getContext().getContentResolver().notifyChange(TaskContract.uri(getContext(),TaskContract.TASKS),null,0);
             getContext().getContentResolver().notifyChange(TaskContract.uri(getContext(),TaskContract.TASK_LISTS),null,0);
-            store.notifyChanged(!before.isEmpty());
+            store.notifyChanged(!dismiss.isEmpty());
         }
     }
 
