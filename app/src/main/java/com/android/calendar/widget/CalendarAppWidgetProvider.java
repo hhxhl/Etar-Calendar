@@ -140,6 +140,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
         // Handle calendar-specific updates ourselves because they might be
         // coming in without extras, which AppWidgetProvider then blocks.
         final String action = intent.getAction();
+        WidgetRefreshTrace.log("agenda receive " + action);
         if (LOGD)
             Log.d(TAG, "AppWidgetProvider got the intent: " + intent);
         if (Utils.getWidgetUpdateAction(context).equals(action)
@@ -234,6 +235,8 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
         // Launch over to service so it can perform update
         for (int appWidgetId : appWidgetIds) {
             if (LOGD) Log.d(TAG, "Building widget update...");
+            WidgetRefreshTrace.log("agenda prepare id=" + appWidgetId + " forceFull=" + forceFull
+                    + " refreshContent=" + refreshContent + " cached=" + sHeaders.containsKey(appWidgetId));
             boolean full = forceFull || !sHeaders.containsKey(appWidgetId)
                     || !sBackgrounds.containsKey(appWidgetId)
                     || !sGeometry.containsKey(appWidgetId);
@@ -290,7 +293,10 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
 
             // Normal event changes must not reapply the widget shell or its background.
             if (!headerChanged && !backgroundChanged && !geometryChanged) {
-                if (refreshContent) appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.events_list);
+                if (refreshContent) {
+                    WidgetRefreshTrace.log("agenda notify id=" + appWidgetId + " source=provider unchanged shell");
+                    appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.events_list);
+                }
                 continue;
             }
             RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.appwidget);
@@ -360,15 +366,20 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
                 views.setOnClickPendingIntent(R.id.iv_settings,
                         WidgetUtils.getMenuPendingIntent(context, appWidgetId));
                 views.setPendingIntentTemplate(R.id.events_list, getLaunchPendingIntentTemplate(context));
+                WidgetRefreshTrace.log("agenda FULL id=" + appWidgetId);
                 appWidgetManager.updateAppWidget(appWidgetId, views);
             } else {
+                WidgetRefreshTrace.log("agenda PARTIAL id=" + appWidgetId + " header=" + headerChanged
+                        + " background=" + backgroundChanged + " geometry=" + geometryChanged);
                 appWidgetManager.partiallyUpdateAppWidget(appWidgetId, views);
             }
             sHeaders.put(appWidgetId, headerKey);
             sBackgrounds.put(appWidgetId, backgroundKey);
             sGeometry.put(appWidgetId, geometryKey);
-            if (full || geometryChanged || refreshContent)
+            if (full || geometryChanged || refreshContent) {
+                WidgetRefreshTrace.log("agenda notify id=" + appWidgetId + " source=provider shell update");
                 appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.events_list);
+            }
         }
         scheduleHeaderUpdate(context);
     }
@@ -376,6 +387,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager,
             int appWidgetId, android.os.Bundle newOptions) {
+        WidgetRefreshTrace.log("agenda options id=" + appWidgetId);
         // Repeated launcher option broadcasts must not rebuild the adapter.
         performUpdate(context, manager, new int[]{appWidgetId}, null, false, false);
     }

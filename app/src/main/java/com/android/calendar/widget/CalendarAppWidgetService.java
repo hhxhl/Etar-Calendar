@@ -185,11 +185,13 @@ public class CalendarAppWidgetService extends RemoteViewsService {
 
         @Override
         public void onCreate() {
+            WidgetRefreshTrace.log("agenda factory create id=" + mAppWidgetId);
             reloadAndRemember();
         }
 
         @Override
         public void onDataSetChanged() {
+            WidgetRefreshTrace.log("agenda factory changed id=" + mAppWidgetId);
             reloadAndRemember();
         }
 
@@ -237,6 +239,7 @@ public class CalendarAppWidgetService extends RemoteViewsService {
 
         @Override
         public void onDestroy() {
+            WidgetRefreshTrace.log("agenda factory destroy id=" + mAppWidgetId);
             mModel = null;
         }
 
@@ -394,6 +397,7 @@ public class CalendarAppWidgetService extends RemoteViewsService {
         @Override
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
+            WidgetRefreshTrace.log("data receive " + action);
             if (Intent.ACTION_PROVIDER_CHANGED.equals(action) || ACTION_WIDGET_DATA_CHANGED.equals(action)) {
                 WidgetDataRefresh.request(context, goAsync());
                 return;
@@ -406,6 +410,7 @@ public class CalendarAppWidgetService extends RemoteViewsService {
                     : AppWidgetManager.INVALID_APPWIDGET_ID;
             for (int widgetId : active) {
                 if (requested == AppWidgetManager.INVALID_APPWIDGET_ID || requested == widgetId) {
+                    WidgetRefreshTrace.log("agenda notify id=" + widgetId + " source=scheduled");
                     manager.notifyAppWidgetViewDataChanged(widgetId, R.id.events_list);
                 }
             }

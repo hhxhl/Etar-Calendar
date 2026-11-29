@@ -92,12 +92,18 @@ final class WidgetDataRefresh {
                     } else {
                         next = new MonthAppWidgetService.MonthFactory(context, id, 0).readSnapshot();
                     }
-                    changed = next != null && !next.equals(snapshots.get(id));
+                    List<Object> previous = snapshots.get(id);
+                    changed = next != null && !next.equals(previous);
+                    WidgetRefreshTrace.log("snapshot " + provider.getSimpleName() + " id=" + id
+                            + " result=" + (next == null ? "failed" : changed ? "changed" : "same")
+                            + " cached=" + (previous != null)
+                            + " rows=" + (next == null ? 0 : next.size()));
                     if (changed) remember(id, next);
                 }
                 // Do not hold LOAD_LOCK across the host Binder call.
                 if (changed) {
                     try {
+                        WidgetRefreshTrace.log("notify id=" + id + " source=snapshot");
                         manager.notifyAppWidgetViewDataChanged(id, viewId);
                     } catch (RuntimeException error) {
                         forget(id);
