@@ -1,6 +1,8 @@
 package com.android.calendar;
 
 import android.content.Context;
+import android.widget.Button;
+import com.google.android.material.button.MaterialButton;
 import android.text.format.DateUtils;
 import java.util.Formatter;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -15,6 +17,11 @@ public final class ItemEditorUi {
         try (Formatter formatter = new Formatter()) {
             return DateUtils.formatDateRange(context, formatter, millis, millis, flags, zone).toString();
         }
+    }
+
+    public static Button outlinedButton(Context context) {
+        return new MaterialButton(context, null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle);
     }
 
     public static void confirmDiscard(Context context, Runnable discard) {

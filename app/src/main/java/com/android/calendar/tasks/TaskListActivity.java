@@ -34,12 +34,9 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import com.android.calendar.theme.DynamicThemeKt;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import ws.xsoh.etar.R;
@@ -73,7 +70,7 @@ public final class TaskListActivity extends AppCompatActivity {
         return true;
     }
     private static final String COLOR_PICKER = "TaskItemColorPicker";
-    private static final String DATE_PICKER = "TaskDatePicker", TIME_PICKER = "TaskTimePicker", ZONE_PICKER = "TaskZonePicker";
+    private static final String ZONE_PICKER = "TaskZonePicker";
     private static final String[] RULES={null,"FREQ=DAILY","FREQ=WEEKLY","FREQ=MONTHLY","FREQ=YEARLY"};
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private String name(TaskStore.TaskList l){return l.name.isEmpty()?getString(R.string.tasks_default_list):l.name;}
@@ -276,9 +273,9 @@ public final class TaskListActivity extends AppCompatActivity {
         allDay.setText(R.string.edit_event_all_day_label);
         allDay.setChecked(task.allDay);
         times.addView(allDay, new LinearLayout.LayoutParams(-1, -2));
-        TimeField start = new TimeField(times, R.string.tasks_start_time, "start",
+        TaskTimeField start = new TaskTimeField(this, times, R.string.tasks_start_time, "start",
                 task.start, task.allDay, true, zone);
-        TimeField due = new TimeField(times, R.string.tasks_due_time, "due",
+        TaskTimeField due = new TaskTimeField(this, times, R.string.tasks_due_time, "due",
                 task.due, task.allDay, true, zone);
         start.allDay.setVisibility(View.GONE);
         due.allDay.setVisibility(View.GONE);
@@ -286,17 +283,17 @@ public final class TaskListActivity extends AppCompatActivity {
         alarm.setText(R.string.tasks_alarm_time);
         alarm.setChecked(task.alarm);
         times.addView(alarm, new LinearLayout.LayoutParams(-1, -2));
-        Button alarmMode = outlinedButton();
+        Button alarmMode = com.android.calendar.ItemEditorUi.outlinedButton(this);
         times.addView(alarmMode, new LinearLayout.LayoutParams(-1, -2));
         int[] mode = {task.alarm ? task.alarmMode : TaskStore.Task.ALARM_ABSOLUTE};
         int[] offset = {task.alarmOffset};
-        TimeField absolute = new TimeField(times, R.string.tasks_alarm_absolute, "alarm",
+        TaskTimeField absolute = new TaskTimeField(this, times, R.string.tasks_alarm_absolute, "alarm",
                 task.alarmAbsolute, false, false, zone);
         absolute.enabled.setChecked(true);
         absolute.enabled.setVisibility(View.GONE);
-        Button offsetButton = outlinedButton();
+        Button offsetButton = com.android.calendar.ItemEditorUi.outlinedButton(this);
         times.addView(offsetButton, new LinearLayout.LayoutParams(-1, -2));
-        Button zoneButton = outlinedButton();
+        Button zoneButton = com.android.calendar.ItemEditorUi.outlinedButton(this);
         times.addView(zoneButton, new LinearLayout.LayoutParams(-1, -2));
         TimeZonePickerUtils zoneLabels = new TimeZonePickerUtils(this);
         int[] modeLabels = {R.string.tasks_alarm_absolute, R.string.tasks_alarm_start,
@@ -329,7 +326,7 @@ public final class TaskListActivity extends AppCompatActivity {
 
         final boolean mergeTimes = TaskTimePresentation.enabled(this);
         final boolean[] expandedTimes = {false};
-        Button expandTimes = outlinedButton();
+        Button expandTimes = com.android.calendar.ItemEditorUi.outlinedButton(this);
         times.addView(expandTimes, 0, new LinearLayout.LayoutParams(-1, -2));
         expandTimes.setVisibility(View.GONE);
         final Runnable[] updateTimes = new Runnable[1];
@@ -604,101 +601,6 @@ public final class TaskListActivity extends AppCompatActivity {
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i=0; i<group.getChildCount(); i++) disableEditor(group.getChildAt(i));
-        }
-    }
-
-    private Button outlinedButton() {
-        return new com.google.android.material.button.MaterialButton(this, null,
-                com.google.android.material.R.attr.materialButtonOutlinedStyle);
-    }
-
-    /** Optional date/time row, backed by the same date/time pickers as the event editor. */
-    private final class TimeField {
-        final LinearLayout root, controls;
-        final CompoundButton enabled, allDay;
-        final Button dateButton, timeButton;
-        final String key;
-        final ZoneId[] zone;
-        final Long original;
-        final LocalDate originalDate;
-        final LocalTime originalTime;
-        final boolean originalAllDay;
-        final ZoneId originalZone;
-        LocalDate date;
-        LocalTime time;
-        Runnable changed = () -> {};
-
-        TimeField(LinearLayout parent, int label, String key, Long value, boolean dateOnly,
-                boolean allowAllDay, ZoneId[] zone) {
-            this.key=key; this.zone=zone; original=value; originalZone=zone[0]; originalAllDay=dateOnly;
-            ZonedDateTime initial = value == null ? ZonedDateTime.now(zone[0]).plusMinutes(5)
-                    : Instant.ofEpochMilli(value).atZone(dateOnly ? ZoneOffset.UTC : zone[0]);
-            originalDate=date=initial.toLocalDate();
-            originalTime=time=initial.toLocalTime().withSecond(0).withNano(0);
-            root=new LinearLayout(TaskListActivity.this);
-            root.setOrientation(LinearLayout.VERTICAL);
-            parent.addView(root,new LinearLayout.LayoutParams(-1,-2));
-            enabled=new com.google.android.material.materialswitch.MaterialSwitch(TaskListActivity.this);
-            enabled.setText(label); enabled.setChecked(value!=null);
-            root.addView(enabled,new LinearLayout.LayoutParams(-1,-2));
-            controls=new LinearLayout(TaskListActivity.this);
-            controls.setOrientation(LinearLayout.VERTICAL);
-            root.addView(controls,new LinearLayout.LayoutParams(-1,-2));
-            allDay=new com.google.android.material.materialswitch.MaterialSwitch(TaskListActivity.this);
-            allDay.setText(R.string.edit_event_all_day_label);
-            allDay.setChecked(allowAllDay && dateOnly);
-            controls.addView(allDay,new LinearLayout.LayoutParams(-1,-2));
-            allDay.setVisibility(allowAllDay ? View.VISIBLE : View.GONE);
-            LinearLayout buttons=new LinearLayout(TaskListActivity.this);
-            controls.addView(buttons,new LinearLayout.LayoutParams(-1,-2));
-            dateButton=outlinedButton(); timeButton=outlinedButton();
-            buttons.addView(dateButton,new LinearLayout.LayoutParams(0,-2,1));
-            buttons.addView(timeButton,new LinearLayout.LayoutParams(-2,-2));
-            enabled.setOnCheckedChangeListener((v,checked)->changed.run());
-            allDay.setOnCheckedChangeListener((v,checked)->changed.run());
-            com.android.calendar.ItemDateTimePickers.bindDate(dateButton,getSupportFragmentManager(),
-                    DATE_PICKER+key,()->date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),valueUtc->{
-                        date=Instant.ofEpochMilli(valueUtc).atZone(ZoneOffset.UTC).toLocalDate(); changed.run();
-                    });
-            com.android.calendar.ItemDateTimePickers.bindTime(timeButton,getSupportFragmentManager(),
-                    TIME_PICKER+key,()->time,selected->{time=selected; changed.run();});
-            refresh();
-        }
-        void refresh() {
-            controls.setVisibility(enabled.isChecked()?View.VISIBLE:View.GONE);
-            timeButton.setVisibility(allDay.isChecked()?View.GONE:View.VISIBLE);
-            dateButton.setText(com.android.calendar.ItemEditorUi.formatDateTime(TaskListActivity.this,
-                    date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-                    android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_SHOW_YEAR
-                    | android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY,"UTC"));
-            String pattern=android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(),
-                    android.text.format.DateFormat.is24HourFormat(TaskListActivity.this)?"Hm":"hm");
-            timeButton.setText(time.format(DateTimeFormatter.ofPattern(pattern)));
-        }
-        Long value() {
-            if (!enabled.isChecked()) return null;
-            boolean dateOnly=allDay.isChecked();
-            if (original != null && originalAllDay==dateOnly && originalDate.equals(date)
-                    && (dateOnly || (originalTime.equals(time) && originalZone.equals(zone[0])))) return original;
-            return dateOnly ? date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-                    : date.atTime(time).atZone(zone[0]).toInstant().toEpochMilli();
-        }
-        long comparisonValue(boolean end) {
-            if (!allDay.isChecked()) return value();
-            return (end ? date.plusDays(1) : date).atStartOfDay(zone[0]).toInstant().toEpochMilli()
-                    - (end ? 1 : 0);
-        }
-        void capture(Bundle b) {
-            b.putBoolean(key+"_enabled",enabled.isChecked());
-            b.putBoolean(key+"_all_day",allDay.isChecked());
-            b.putLong(key+"_date",date.toEpochDay());
-            b.putLong(key+"_time",time.toSecondOfDay());
-        }
-        void restore(Bundle b) {
-            date=LocalDate.ofEpochDay(b.getLong(key+"_date",date.toEpochDay()));
-            time=LocalTime.ofSecondOfDay(b.getLong(key+"_time",time.toSecondOfDay()));
-            enabled.setChecked(b.getBoolean(key+"_enabled",enabled.isChecked()));
-            allDay.setChecked(b.getBoolean(key+"_all_day",allDay.isChecked()));
         }
     }
 
