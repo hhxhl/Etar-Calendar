@@ -166,8 +166,8 @@
                 <TextView android:layout_width="18dip" android:layout_height="18dip"
                     android:layout_gravity="center_horizontal" android:gravity="center"
                     android:textSize="11sp" android:text="19"
-                    android:textColor="@android:color/white"
-                    android:background="@drawable/month_widget_today_circle" />
+                    android:textColor="@color/widget_live_on_primary"
+                    android:background="@drawable/widget_today_live" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="14dip"
                     android:layout_marginTop="1dip" android:orientation="horizontal">
                     <TextView android:layout_width="3dip" android:layout_height="match_parent"
