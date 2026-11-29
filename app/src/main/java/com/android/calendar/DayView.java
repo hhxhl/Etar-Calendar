@@ -299,6 +299,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
     private long mLastReloadMillis;
 
     private ArrayList<Event> mEvents = new ArrayList<Event>();
+    private final TimedEventIndex mTimedEventIndex = new TimedEventIndex();
     private ArrayList<Integer> mVisibleEventIndices = new ArrayList<Integer>();
     private ArrayList<Event> mAllDayEvents = new ArrayList<Event>();
     private StaticLayout[] mLayouts = null;
@@ -2393,8 +2394,6 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         int alpha = p.getAlpha();
         p.setAlpha(mEventsAlpha);
         for (int day = 0; day < mNumDays; day++, cell++) {
-            // TODO Wow, this needs cleanup. drawEvents loop through all the
-            // events on every call.
             mTodayIndicator.beginFrame(cell == mTodayJulianDay);
             drawEvents(cell, day, HOUR_GAP, canvas, p);
             // If this is today
@@ -3038,7 +3037,6 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         selectionArea.right = selectionArea.left + cellWidth;
 
         final ArrayList<Event> events = mEvents;
-        int numEvents = events.size();
         EventGeometry geometry = mEventGeometry;
 
         final int viewEndY = mViewStartY + mViewHeight - DAY_HEADER_HEIGHT - mAlldayHeight;
@@ -3049,7 +3047,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
         // Pre-compute rects and filter for the day
         final ArrayList<Integer> visibleEventIndices = mVisibleEventIndices;
         visibleEventIndices.clear();
-        for (int i = 0; i < numEvents; i++) {
+        for (int i : mTimedEventIndex.forDay(events, mFirstJulianDay, mNumDays, date)) {
             Event event = events.get(i);
             if (!geometry.computeEventRect(date, left, top, cellWidth, event)) {
                 continue;
