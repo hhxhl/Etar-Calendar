@@ -18,11 +18,10 @@ public final class TaskStore {
         if (instance == null) instance = new TaskStore(context.getApplicationContext());
         return instance;
     }
-    private final Context appContext;
     private final TaskDatabase database;
     private final TaskChangeDispatcher changes;
     private TaskStore(Context context) {
-        appContext = context.getApplicationContext();
+        Context appContext = context.getApplicationContext();
         database = new TaskDatabase(appContext);
         changes = new TaskChangeDispatcher(appContext);
     }

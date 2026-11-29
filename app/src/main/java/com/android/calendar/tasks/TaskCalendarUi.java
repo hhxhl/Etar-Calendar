@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.text.format.DateUtils;
 import com.android.calendar.CalendarController;
+import com.android.calendar.CalendarItemAccess;
 import com.android.calendar.CalendarController.EventType;
 import com.android.calendar.CalendarController.ViewType;
 import com.android.calendar.Event;
@@ -19,7 +20,7 @@ import java.util.Comparator;
 import java.util.WeakHashMap;
 import ws.xsoh.etar.R;
 
-/** Shared calendar interaction and read-only projection of local dated reminders. */
+/** Shared calendar interaction and read-only projection of dated tasks. */
 public final class TaskCalendarUi {
     private static final long JULIAN_EPOCH = 2440588L;
     private static final WeakHashMap<CalendarController, Selection> selections = new WeakHashMap<>();
@@ -51,9 +52,9 @@ public final class TaskCalendarUi {
     }
 
     public static void create(Context context, CalendarController controller, long millis,
-            boolean allDay, boolean timedReminder, boolean reminder) {
-        if (reminder) {
-            createTask(context, millis, timedReminder && !allDay, 0);
+            boolean allDay, boolean timedTask, boolean task) {
+        if (task) {
+            createTask(context, millis, timedTask && !allDay, 0);
         } else {
             controller.sendEventRelatedEventWithExtra(context, EventType.CREATE_EVENT, -1,
                     millis, 0, 0, 0, allDay ? CalendarController.EXTRA_CREATE_ALL_DAY : 0, -1);
@@ -72,12 +73,12 @@ public final class TaskCalendarUi {
     }
 
     public static void showCreate(Context context, CalendarController controller, long millis,
-            boolean allDay, boolean timedReminder) {
+            boolean allDay, boolean timedTask) {
         new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.tasks_new_item)
                 .setItems(new CharSequence[]{context.getString(R.string.tasks_create_event_type),
                         context.getString(R.string.tasks_title)},
-                        (dialog, which) -> create(context, controller, millis, allDay, timedReminder, which == 1))
+                        (dialog, which) -> create(context, controller, millis, allDay, timedTask, which == 1))
                 .show();
     }
 
@@ -89,14 +90,13 @@ public final class TaskCalendarUi {
         if (item.taskId > 0) {
             openTask(context, item.taskId);
         } else {
-            long type = com.android.calendar.DayView.canEditCalendarItem(context, item)
+            long type = CalendarItemAccess.canEdit(context, item)
                     ? EventType.EDIT_EVENT : EventType.VIEW_EVENT_DETAILS;
             controller.sendEventRelatedEvent(context, type, item.id,
                     item.startMillis, item.endMillis, 0, 0, -1);
         }
     }
 
-    /** Project dated tasks into the existing display model; never write them to CalendarProvider. */
     /** Individual color overrides the list; zero means inherit the default. */
     public static int displayColor(Context context, TaskStore.Task task) {
         int color = task.color != 0 ? task.color : task.listColor;
@@ -104,6 +104,7 @@ public final class TaskCalendarUi {
         return color;
     }
 
+    /** Project dated tasks into the display model without writing them to CalendarProvider. */
     public static void append(Context context, ArrayList<Event> events, int firstDay, int lastDay) {
         append(context, events, firstDay, lastDay, null, false);
     }
