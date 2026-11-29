@@ -4,10 +4,8 @@ import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Context;
 import android.database.Cursor;
-import android.net.Uri;
 import android.provider.CalendarContract.Calendars;
 import android.provider.CalendarContract.Events;
-import android.text.TextUtils;
 import android.util.Log;
 
 /** Calendar-provider access rules, independent of calendar view rendering. */
@@ -20,7 +18,6 @@ public final class CalendarItemAccess {
     };
     private static final int CALENDARS_INDEX_ACCESS_LEVEL = 1;
     private static final int CALENDARS_INDEX_OWNER_ACCOUNT = 2;
-    private static final String CALENDARS_WHERE = Calendars._ID + "=%d";
 
     public static final int ACCESS_LEVEL_NONE = 0;
     public static final int ACCESS_LEVEL_DELETE = 1;
@@ -32,63 +29,38 @@ public final class CalendarItemAccess {
         return getEventAccessLevel(context, item) == ACCESS_LEVEL_EDIT;
     }
 
-    public static int getEventAccessLevel(Context context, Event e) {
-        if (e == null) return ACCESS_LEVEL_NONE;
-        if (e.isTask()) return ACCESS_LEVEL_EDIT;
-        ContentResolver cr = context.getContentResolver();
+    public static int getEventAccessLevel(Context context, Event event) {
+        if (event == null) return ACCESS_LEVEL_NONE;
+        if (event.isTask()) return ACCESS_LEVEL_EDIT;
+        if (!Utils.isCalendarPermissionGranted(context, false)) return ACCESS_LEVEL_NONE;
 
-        int accessLevel = Calendars.CAL_ACCESS_NONE;
-
-        // Get the calendar id for this event
-        Cursor cursor = cr.query(ContentUris.withAppendedId(Events.CONTENT_URI, e.id),
-                new String[] { Events.CALENDAR_ID },
-                null /* selection */,
-                null /* selectionArgs */,
-                null /* sort */);
-
-        if (cursor == null) {
+        ContentResolver resolver = context.getContentResolver();
+        try {
+            long calendarId;
+            try (Cursor cursor = resolver.query(
+                    ContentUris.withAppendedId(Events.CONTENT_URI, event.id),
+                    new String[]{Events.CALENDAR_ID}, null, null, null)) {
+                if (cursor == null || !cursor.moveToFirst()) return ACCESS_LEVEL_NONE;
+                calendarId = cursor.getLong(0);
+            }
+            try (Cursor cursor = resolver.query(Calendars.CONTENT_URI, CALENDARS_PROJECTION,
+                    Calendars._ID + "=?", new String[]{Long.toString(calendarId)}, null)) {
+                if (cursor == null || !cursor.moveToFirst()) return ACCESS_LEVEL_NONE;
+                return accessFor(cursor.getInt(CALENDARS_INDEX_ACCESS_LEVEL),
+                        cursor.getString(CALENDARS_INDEX_OWNER_ACCOUNT),
+                        event.organizer, event.guestsCanModify);
+            }
+        } catch (SecurityException denied) {
+            // Permission can be revoked between the initial check and either provider query.
+            Log.w(TAG, "Calendar access denied", denied);
             return ACCESS_LEVEL_NONE;
         }
+    }
 
-        if (cursor.getCount() == 0) {
-            cursor.close();
-            return ACCESS_LEVEL_NONE;
-        }
-
-        cursor.moveToFirst();
-        long calId = cursor.getLong(0);
-        cursor.close();
-
-        Uri uri = Calendars.CONTENT_URI;
-        String where = String.format(CALENDARS_WHERE, calId);
-        if (!Utils.isCalendarPermissionGranted(context, false)) {
-            // If permission is not granted then just return.
-            Log.d(TAG, "Manifest.permission.READ_CALENDAR is not granted");
-            return 0;
-        }
-        cursor = cr.query(uri, CALENDARS_PROJECTION, where, null, null);
-
-        String calendarOwnerAccount = null;
-        if (cursor != null) {
-            cursor.moveToFirst();
-            accessLevel = cursor.getInt(CALENDARS_INDEX_ACCESS_LEVEL);
-            calendarOwnerAccount = cursor.getString(CALENDARS_INDEX_OWNER_ACCOUNT);
-            cursor.close();
-        }
-
-        if (accessLevel < Calendars.CAL_ACCESS_CONTRIBUTOR) {
-            return ACCESS_LEVEL_NONE;
-        }
-
-        if (e.guestsCanModify) {
-            return ACCESS_LEVEL_EDIT;
-        }
-
-        if (!TextUtils.isEmpty(calendarOwnerAccount)
-                && calendarOwnerAccount.equalsIgnoreCase(e.organizer)) {
-            return ACCESS_LEVEL_EDIT;
-        }
-
+    static int accessFor(int calendarAccess, String owner, String organizer, boolean guestsCanModify) {
+        if (calendarAccess < Calendars.CAL_ACCESS_CONTRIBUTOR) return ACCESS_LEVEL_NONE;
+        if (guestsCanModify || (owner != null && !owner.isEmpty()
+                && owner.equalsIgnoreCase(organizer))) return ACCESS_LEVEL_EDIT;
         return ACCESS_LEVEL_DELETE;
     }
 
