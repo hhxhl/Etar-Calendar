@@ -13,6 +13,32 @@ import ws.xsoh.etar.R;
 public final class WidgetUpdates {
     private WidgetUpdates() {}
 
+    // Only explicitly scheduled grid state refreshes may reuse a snapshot.
+    // Every ordinary data notification invalidates snapshots before notifying the host.
+    private static long generation;
+    private static final java.util.Set<Integer> stateRequests = new java.util.HashSet<>();
+
+    static synchronized long generation() { return generation; }
+
+    private static synchronized void invalidateSnapshots() {
+        generation++;
+        stateRequests.clear();
+    }
+
+    static synchronized boolean consumeStateRequest(int widgetId) {
+        return stateRequests.remove(widgetId);
+    }
+
+    static void requestStateRefresh(AppWidgetManager manager, int widgetId, int viewId) {
+        synchronized (WidgetUpdates.class) { stateRequests.add(widgetId); }
+        manager.notifyAppWidgetViewDataChanged(widgetId, viewId);
+    }
+
+    static void requestDataRefresh(AppWidgetManager manager, int widgetId, int viewId) {
+        invalidateSnapshots();
+        manager.notifyAppWidgetViewDataChanged(widgetId, viewId);
+    }
+
     /**
      * Gets the intent action for telling the widget to update.
      */
@@ -30,6 +56,7 @@ public final class WidgetUpdates {
     /** Refresh only collection content; never reapply the widget shell. */
     public static void notifyWidgetDataChanged(Context context) {
         if (!CalendarAppWidgetProvider.isWidgetSupported(context)) return;
+        invalidateSnapshots();
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         if (manager == null) return;
         notifyWidgetCollection(manager, context, CalendarAppWidgetProvider.class, R.id.events_list);

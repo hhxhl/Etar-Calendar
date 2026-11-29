@@ -166,7 +166,7 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
             if (requested != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 AppWidgetManager manager = AppWidgetManager.getInstance(context);
                 for (int id : manager.getAppWidgetIds(getComponentName(context))) {
-                    if (id == requested) manager.notifyAppWidgetViewDataChanged(id, getGridViewId());
+                    if (id == requested) WidgetUpdates.requestStateRefresh(manager, id, getGridViewId());
                 }
                 return;
             }
@@ -261,7 +261,7 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
             boolean headerChanged = full || !headerKey.equals(sHeaders.get(appWidgetId));
             boolean backgroundChanged = full || !backgroundKey.equals(sBackgrounds.get(appWidgetId));
             if (!headerChanged && !backgroundChanged) {
-                if (refreshContent) appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, getGridViewId());
+                if (refreshContent) WidgetUpdates.requestDataRefresh(appWidgetManager, appWidgetId, getGridViewId());
                 continue;
             }
 
@@ -305,7 +305,7 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
             sBackgrounds.put(appWidgetId, backgroundKey);
             sGridHeights.put(appWidgetId, gridHeightPx);
             if (full || refreshContent) {
-                appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, getGridViewId());
+                WidgetUpdates.requestDataRefresh(appWidgetManager, appWidgetId, getGridViewId());
             }
         }
 

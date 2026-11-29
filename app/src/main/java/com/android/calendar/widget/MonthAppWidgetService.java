@@ -72,6 +72,7 @@ public class MonthAppWidgetService extends RemoteViewsService {
 
         private final Context mContext;
         private final int mAppWidgetId;
+        private final GridWidgetSnapshot snapshot = new GridWidgetSnapshot();
         private int mGridHeightPx;
         private MonthAppWidgetModel mModel;
         private int mCellHeightPx;
@@ -97,6 +98,7 @@ public class MonthAppWidgetService extends RemoteViewsService {
 
         @Override
         public void onDestroy() {
+            snapshot.clear();
             mModel = null;
         }
 
@@ -239,7 +241,7 @@ public class MonthAppWidgetService extends RemoteViewsService {
             int offset = BaseGridWidgetProvider.getDayOfWeekOffset(firstDow, firstDayOfWeek);
             int gridStartJulianDay = monthStartJulianDay - offset;
 
-            try (Cursor cursor = WidgetTaskRows.queryGrid(mContext, mAppWidgetId,
+            try (Cursor cursor = snapshot.load(mContext, mAppWidgetId,
                     startMillis, endMillis, GridWidgetData.PROJECTION, SORT_ORDER,
                     monthStartJulianDay, monthEndJulianDay, new MonthAppWidgetProvider())) {
                 if (cursor != null) {

@@ -77,6 +77,7 @@ public class WeekAppWidgetService extends RemoteViewsService {
 
         private final Context mContext;
         private final int mAppWidgetId;
+        private final GridWidgetSnapshot snapshot = new GridWidgetSnapshot();
         private int mGridHeightPx;
         private WeekAppWidgetModel mModel;
         private int mCellHeightPx;
@@ -101,6 +102,7 @@ public class WeekAppWidgetService extends RemoteViewsService {
 
         @Override
         public void onDestroy() {
+            snapshot.clear();
             mModel = null;
         }
 
@@ -228,7 +230,7 @@ public class WeekAppWidgetService extends RemoteViewsService {
                 eventsByDay[i] = new ArrayList<>();
             }
 
-            try (Cursor cursor = WidgetTaskRows.queryGrid(mContext, mAppWidgetId,
+            try (Cursor cursor = snapshot.load(mContext, mAppWidgetId,
                     startMillis, endMillis, GridWidgetData.PROJECTION, SORT_ORDER,
                     weekStartJulianDay, weekStartJulianDay + BaseGridWidgetProvider.DAYS_PER_WEEK - 1,
                     new WeekAppWidgetProvider())) {

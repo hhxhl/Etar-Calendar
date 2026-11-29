@@ -25,7 +25,7 @@ final class WidgetTaskRows {
     static final String TASK_DUE_ALL_DAY = "etar_widget_task_due_all_day";
     static final String TASK_RANGE = "etar_widget_task_range";
     static final String ITEM_STATE = "etar_widget_item_state";
-    private static final String TASK_IN_PROGRESS = "etar_widget_task_in_progress";
+    static final String TASK_IN_PROGRESS = "etar_widget_task_in_progress";
     private WidgetTaskRows() {}
 
     /** Shared grid query: the source cursor is closed before the merged snapshot is returned. */
@@ -43,13 +43,14 @@ final class WidgetTaskRows {
                 throw error;
             }
         } catch (RuntimeException error) {
-            provider.scheduleStateUpdate(context, widgetId, now + 15 * 60_000L);
+            // Midnight and real data changes remain recovery points; do not poll a failing provider.
+            provider.scheduleStateUpdate(context, widgetId, Long.MAX_VALUE);
             throw error;
         }
     }
 
     /** All-day status changes are handled by the provider's midnight update. */
-    private static long nextTimedTransition(Cursor cursor, long now) {
+    static long nextTimedTransition(Cursor cursor, long now) {
         int begin = cursor.getColumnIndexOrThrow(Instances.BEGIN);
         int end = cursor.getColumnIndexOrThrow(Instances.END);
         int id = cursor.getColumnIndexOrThrow(Instances.EVENT_ID);

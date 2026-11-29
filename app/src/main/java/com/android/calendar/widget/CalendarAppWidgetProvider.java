@@ -273,7 +273,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
             // Normal event changes must not reapply the widget shell or its background.
             if (!headerChanged && !backgroundChanged && !geometryChanged) {
                 if (refreshContent) {
-                    appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.events_list);
+                    WidgetUpdates.requestDataRefresh(appWidgetManager, appWidgetId, R.id.events_list);
                 }
                 continue;
             }
@@ -340,7 +340,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
             sBackgrounds.put(appWidgetId, backgroundKey);
             sGeometry.put(appWidgetId, geometryKey);
             if (full || geometryChanged || refreshContent) {
-                appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.events_list);
+                WidgetUpdates.requestDataRefresh(appWidgetManager, appWidgetId, R.id.events_list);
             }
         }
         scheduleHeaderUpdate(context);
