@@ -1301,7 +1301,7 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
                 (MIN_EVENT_HEIGHT * DateUtils.MINUTE_IN_MILLIS / (mCellHeight / 60.0f));
         SharedPreferences prefs = GeneralPreferences.Companion.getSharedPreferences(mContext);
         mDrawStaggered = prefs.getBoolean(GeneralPreferences.KEY_STAGGERED_DISPLAY, false);
-        Event.computePositions(mEvents, minimumDurationMillis, mDrawStaggered);
+        EventLayout.computePositions(mEvents, minimumDurationMillis, mDrawStaggered);
 
         // Compute the top of our reachable view
         mMaxViewStartY = HOUR_GAP + 24 * (mCellHeight + HOUR_GAP) - mGridAreaHeight;
