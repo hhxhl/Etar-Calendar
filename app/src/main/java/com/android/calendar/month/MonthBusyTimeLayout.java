@@ -21,6 +21,7 @@ import android.content.res.Resources;
 import android.util.Log;
 import com.android.calendar.Event;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
