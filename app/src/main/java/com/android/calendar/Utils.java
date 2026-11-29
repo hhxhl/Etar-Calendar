@@ -307,10 +307,6 @@ public class Utils {
             Class<?> provider, int viewId) {
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, provider));
         if (ids.length > 0) {
-            if (Log.isLoggable("EtarWidgetTrace", Log.DEBUG)) {
-                Log.d("EtarWidgetTrace", "notify " + provider.getSimpleName()
-                        + " ids=" + Arrays.toString(ids) + " source=data");
-            }
             manager.notifyAppWidgetViewDataChanged(ids, viewId);
         }
     }

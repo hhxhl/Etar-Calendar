@@ -181,7 +181,6 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
     @Override
     public void onReceive(Context context, Intent intent) {
         final String action = intent.getAction();
-        WidgetRefreshTrace.log(getClass().getSimpleName() + " receive " + action);
         if (getScheduledUpdateAction().equals(action)) {
             int requested = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,
                     AppWidgetManager.INVALID_APPWIDGET_ID);
@@ -339,10 +338,8 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
                 views.setPendingIntentTemplate(getGridViewId(), getLaunchPendingIntentTemplate(context));
                 views.setOnClickPendingIntent(R.id.grid_widget_settings,
                         WidgetUtils.getMenuPendingIntent(context, appWidgetId));
-                WidgetRefreshTrace.log(getClass().getSimpleName() + " FULL id=" + appWidgetId);
                 appWidgetManager.updateAppWidget(appWidgetId, views);
             } else {
-                WidgetRefreshTrace.log(getClass().getSimpleName() + " PARTIAL id=" + appWidgetId);
                 appWidgetManager.partiallyUpdateAppWidget(appWidgetId, views);
             }
             sHeaders.put(appWidgetId, headerKey);
