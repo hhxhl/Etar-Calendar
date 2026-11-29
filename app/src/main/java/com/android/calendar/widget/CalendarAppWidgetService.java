@@ -21,7 +21,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
-import android.database.MatrixCursor;
 import android.graphics.Paint;
 import android.provider.CalendarContract.Events;
 import android.provider.CalendarContract.Instances;
@@ -67,15 +66,11 @@ public class CalendarAppWidgetService extends RemoteViewsService {
     static final int INDEX_SELF_ATTENDEE_STATUS = 9;
     static final int MAX_DAYS = 31;
     private static final String TAG = "CalendarWidget";
-    private static final String EVENT_SORT_ORDER = Instances.START_DAY + " ASC, "
+    static final String EVENT_SORT_ORDER = Instances.START_DAY + " ASC, "
             + Instances.START_MINUTE + " ASC, " + Instances.END_DAY + " ASC, "
             + Instances.END_MINUTE + " ASC LIMIT " + EVENT_MAX_COUNT;
     private static final long SEARCH_DURATION = MAX_DAYS * DateUtils.DAY_IN_MILLIS;
-    /**
-     * Update interval used when no next-update calculated, or bad trigger time in past.
-     * Unit: milliseconds.
-     */
-    private static final long UPDATE_TIME_NO_EVENTS = DateUtils.HOUR_IN_MILLIS * 6;
+
 
 
     @Override
@@ -88,6 +83,7 @@ public class CalendarAppWidgetService extends RemoteViewsService {
         private volatile CalendarAppWidgetModel mModel;
         private Context mContext;
         private int mAppWidgetId;
+        private final AgendaWidgetSnapshot snapshot = new AgendaWidgetSnapshot();
 
         protected CalendarFactory(Context context, Intent intent) {
             mContext = context;
@@ -106,19 +102,6 @@ public class CalendarAppWidgetService extends RemoteViewsService {
                 Context context, Cursor cursor, String timeZone) {
             CalendarAppWidgetModel model = new CalendarAppWidgetModel(context, timeZone);
             model.buildFromCursor(cursor, timeZone);
-            return model;
-        }
-
-        private CalendarAppWidgetModel buildWidgetModelWithTasks(Cursor cursor, String timeZone) {
-            CalendarAppWidgetModel model = new CalendarAppWidgetModel(mContext, timeZone);
-            try (MatrixCursor merged = WidgetTaskRows.merge(mContext, mAppWidgetId, cursor,
-                    EVENT_PROJECTION, model.mTodayJulianDay, model.mMaxJulianDay, false, true)) {
-                model.buildFromCursor(merged, timeZone);
-            }
-            if (WidgetUtils.showUndatedTasks(mContext, mAppWidgetId)) {
-                model.prependUndatedTasks(com.android.calendar.tasks.TaskStore.get(mContext).visibleUndatedTasks(0),
-                        WidgetUtils.getWidgetTaskListIds(mContext, mAppWidgetId));
-            }
             return model;
         }
 
@@ -154,15 +137,14 @@ public class CalendarAppWidgetService extends RemoteViewsService {
             if (mContext == null) return;
             String tz = Utils.getTimeZone(mContext, null);
             long now = System.currentTimeMillis();
-            try (Cursor cursor = WidgetTaskRows.queryCalendar(mContext, mAppWidgetId,
-                    now - DateUtils.DAY_IN_MILLIS, now + SEARCH_DURATION + DateUtils.DAY_IN_MILLIS,
-                    EVENT_PROJECTION, EVENT_SORT_ORDER)) {
-                mModel = buildWidgetModelWithTasks(cursor, tz);
+            try {
+                mModel = snapshot.load(mContext, mAppWidgetId, tz, now,
+                        now - DateUtils.DAY_IN_MILLIS, now + SEARCH_DURATION + DateUtils.DAY_IN_MILLIS);
                 scheduleNextUpdate(calculateUpdateTime(mModel, now, tz));
             } catch (Exception e) {
                 Log.e(TAG, "Error loading events for widget " + mAppWidgetId, e);
-                // Retain the last snapshot on provider failure and arrange a retry.
-                scheduleNextUpdate(now + UPDATE_TIME_NO_EVENTS);
+                // Keep the last model. A normal data change or midnight will recover it.
+                scheduleNextUpdate(getNextMidnightTimeMillis(tz));
             }
         }
 
@@ -185,6 +167,7 @@ public class CalendarAppWidgetService extends RemoteViewsService {
 
         @Override
         public void onDestroy() {
+            snapshot.clear();
             mModel = null;
         }
 
@@ -353,7 +336,7 @@ public class CalendarAppWidgetService extends RemoteViewsService {
                     AppWidgetManager.INVALID_APPWIDGET_ID);
             for (int widgetId : active) {
                 if (requested == AppWidgetManager.INVALID_APPWIDGET_ID || requested == widgetId) {
-                    manager.notifyAppWidgetViewDataChanged(widgetId, R.id.events_list);
+                    WidgetUpdates.requestStateRefresh(manager, widgetId, R.id.events_list);
                 }
             }
         }
