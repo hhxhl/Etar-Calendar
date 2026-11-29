@@ -184,6 +184,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
         for (int appWidgetId : appWidgetIds) {
             ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE))
                     .cancel(getUpdateIntent(context, appWidgetId));
+            WidgetDataRefresh.forget(appWidgetId);
             WidgetUtils.INSTANCE.deleteWidgetCalendarIds(context, appWidgetId);
             sHeaders.remove(appWidgetId);
             sBackgrounds.remove(appWidgetId);

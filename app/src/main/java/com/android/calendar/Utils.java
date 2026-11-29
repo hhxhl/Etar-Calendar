@@ -24,7 +24,6 @@ import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.app.SearchManager;
-import android.appwidget.AppWidgetManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -299,22 +298,6 @@ public class Utils {
         if (!CalendarAppWidgetProvider.isWidgetSupported(context)) return;
         context.sendBroadcast(new Intent(CalendarAppWidgetService.ACTION_WIDGET_DATA_CHANGED)
                 .setClass(context, CalendarAppWidgetService.CalendarFactory.class));
-    }
-
-    /** Dispatch the merged refresh without replacing the host layout or adapter. */
-    public static void refreshWidgetCollections(Context context) {
-        if (!CalendarAppWidgetProvider.isWidgetSupported(context)) return;
-        AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        if (manager == null) return;
-        notifyWidgetCollection(manager, context, CalendarAppWidgetProvider.class, R.id.events_list);
-        notifyWidgetCollection(manager, context, MonthAppWidgetProvider.class, R.id.grid_view);
-        notifyWidgetCollection(manager, context, WeekAppWidgetProvider.class, R.id.grid_view);
-    }
-
-    private static void notifyWidgetCollection(AppWidgetManager manager, Context context,
-            Class<?> provider, int viewId) {
-        int[] ids = manager.getAppWidgetIds(new ComponentName(context, provider));
-        if (ids != null && ids.length > 0) manager.notifyAppWidgetViewDataChanged(ids, viewId);
     }
 
     /**

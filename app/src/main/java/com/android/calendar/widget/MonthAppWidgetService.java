@@ -105,13 +105,55 @@ public class MonthAppWidgetService extends RemoteViewsService {
 
         @Override
         public void onCreate() {
-            loadData();
+            reloadAndRemember();
         }
 
         @Override
         public void onDataSetChanged() {
-            loadData();
+            reloadAndRemember();
         }
+
+        private boolean mLoadFailed;
+
+        private void reloadAndRemember() {
+            synchronized (WidgetDataRefresh.LOAD_LOCK) {
+                loadData();
+                WidgetDataRefresh.remember(mAppWidgetId, displaySnapshot());
+            }
+        }
+
+        // Uses the same loader as the launcher, without notifying or replacing its views.
+        java.util.List<Object> readSnapshot() {
+            loadData();
+            return displaySnapshot();
+        }
+
+        private java.util.List<Object> displaySnapshot() {
+            if (mLoadFailed || mModel == null) return null;
+            java.util.List<Object> rows = new java.util.ArrayList<>();
+            rows.add(mCellHeightPx);
+            for (MonthAppWidgetModel.CellInfo cell : mModel.mCells) {
+                int total = cell.eventChips.size();
+                int visible = Math.min(total, total > mMaxEventsWithoutOverflow
+                        ? mMaxEventsWithOverflow : mMaxEventsWithoutOverflow);
+                rows.add(java.util.Arrays.asList(cell.timeMillis, cell.isToday,
+                        cell.isCurrentMonth, cell.dayNumber,
+                        com.android.calendar.LocalizedDay.combined(mContext,
+                                java.time.Instant.ofEpochMilli(cell.timeMillis)
+                                        .atZone(java.time.ZoneId.of(Utils.getTimeZone(mContext, null))).toLocalDate()),
+                        total - visible));
+                for (int i = 0; i < visible; i++) {
+                    MonthAppWidgetModel.EventChip chip = cell.eventChips.get(i);
+                    boolean showTitle = !chip.isAllDay
+                            || chip.spanType == MonthAppWidgetModel.EventChip.SPAN_START
+                            || chip.spanType == MonthAppWidgetModel.EventChip.SPAN_SINGLE;
+                    rows.add(java.util.Arrays.asList(chip.taskId, chip.color, showTitle,
+                            showTitle ? chip.title : "", showTitle ? chip.itemState : null));
+                }
+            }
+            return rows;
+        }
+
 
         @Override
         public void onDestroy() {
@@ -236,6 +278,7 @@ public class MonthAppWidgetService extends RemoteViewsService {
         }
 
         private void loadData() {
+            mLoadFailed = false;
             mGridHeightPx = BaseGridWidgetProvider.resolveGridHeight(mContext, mAppWidgetId, mGridHeightPx);
 
             Calendar now = Calendar.getInstance(java.util.TimeZone.getTimeZone(Utils.getTimeZone(mContext, null)));
@@ -367,6 +410,7 @@ public class MonthAppWidgetService extends RemoteViewsService {
                     }
                 }
             } catch (Exception e) {
+                mLoadFailed = true;
                 Log.e(TAG, "Error querying calendar instances", e);
             }
 

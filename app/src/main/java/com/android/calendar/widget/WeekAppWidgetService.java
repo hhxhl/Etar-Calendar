@@ -103,13 +103,50 @@ public class WeekAppWidgetService extends RemoteViewsService {
 
         @Override
         public void onCreate() {
-            loadData();
+            reloadAndRemember();
         }
 
         @Override
         public void onDataSetChanged() {
-            loadData();
+            reloadAndRemember();
         }
+
+        private boolean mLoadFailed;
+
+        private void reloadAndRemember() {
+            synchronized (WidgetDataRefresh.LOAD_LOCK) {
+                loadData();
+                WidgetDataRefresh.remember(mAppWidgetId, displaySnapshot());
+            }
+        }
+
+        // Uses the same loader as the launcher, without notifying or replacing its views.
+        java.util.List<Object> readSnapshot() {
+            loadData();
+            return displaySnapshot();
+        }
+
+        private java.util.List<Object> displaySnapshot() {
+            if (mLoadFailed || mModel == null) return null;
+            java.util.List<Object> rows = new java.util.ArrayList<>();
+            rows.add(mCellHeightPx);
+            for (WeekAppWidgetModel.DayInfo day : mModel.mDays) {
+                int total = day.events.size();
+                int visible = Math.min(total, total > mMaxEventsWithoutOverflow
+                        ? mMaxEventsWithOverflow : mMaxEventsWithoutOverflow);
+                rows.add(java.util.Arrays.asList(day.timeMillis, day.isToday, day.dayNumber,
+                        com.android.calendar.LocalizedDay.combined(mContext,
+                                java.time.LocalDate.of(day.year, day.month + 1, day.dayNumber)),
+                        total - visible));
+                for (int i = 0; i < visible; i++) {
+                    WeekAppWidgetModel.EventInfo event = day.events.get(i);
+                    rows.add(java.util.Arrays.asList(event.taskId, event.color, event.title,
+                            event.itemState, event.isAllDay ? "" : event.timeLabel));
+                }
+            }
+            return rows;
+        }
+
 
         @Override
         public void onDestroy() {
@@ -251,6 +288,7 @@ public class WeekAppWidgetService extends RemoteViewsService {
         }
 
         private void loadData() {
+            mLoadFailed = false;
             mGridHeightPx = BaseGridWidgetProvider.resolveGridHeight(mContext, mAppWidgetId, mGridHeightPx);
 
             Calendar now = Calendar.getInstance(java.util.TimeZone.getTimeZone(Utils.getTimeZone(mContext, null)));
@@ -349,6 +387,7 @@ public class WeekAppWidgetService extends RemoteViewsService {
                     }
                 }
             } catch (Exception e) {
+                mLoadFailed = true;
                 Log.e(TAG, "Error querying calendar instances", e);
             }
 

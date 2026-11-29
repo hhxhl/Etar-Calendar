@@ -24,8 +24,6 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.graphics.Paint;
-import android.os.Handler;
-import android.os.Looper;
 import android.provider.CalendarContract.Events;
 import android.provider.CalendarContract.Instances;
 import android.text.format.DateUtils;
@@ -89,11 +87,6 @@ public class CalendarAppWidgetService extends RemoteViewsService {
 
     public static class CalendarFactory extends BroadcastReceiver implements
             RemoteViewsService.RemoteViewsFactory {
-        // Manifest receiver callbacks run on the main thread. A bounded window
-        // merges bursts without indefinitely delaying a long DAVx5 sync.
-        private static final long DATA_REFRESH_WINDOW_MS = 500;
-        private static boolean sDataRefreshPending;
-
         private volatile CalendarAppWidgetModel mModel;
         private Context mContext;
         private int mAppWidgetId;
@@ -160,6 +153,7 @@ public class CalendarAppWidgetService extends RemoteViewsService {
         }
 
         private void loadData() {
+            mLoadFailed = false;
             if (mContext == null) return;
             String tz = Utils.getTimeZone(mContext, null);
             long now = System.currentTimeMillis();
@@ -169,6 +163,7 @@ public class CalendarAppWidgetService extends RemoteViewsService {
                 mModel = buildWidgetModelWithTasks(cursor, tz);
                 scheduleNextUpdate(calculateUpdateTime(mModel, now, tz));
             } catch (Exception e) {
+                mLoadFailed = true;
                 Log.e(TAG, "Error loading events for widget " + mAppWidgetId, e);
                 // Retain the last snapshot on provider failure and arrange a retry.
                 scheduleNextUpdate(now + UPDATE_TIME_NO_EVENTS);
@@ -190,13 +185,55 @@ public class CalendarAppWidgetService extends RemoteViewsService {
 
         @Override
         public void onCreate() {
-            loadData();
+            reloadAndRemember();
         }
 
         @Override
         public void onDataSetChanged() {
-            loadData();
+            reloadAndRemember();
         }
+
+        private boolean mLoadFailed;
+
+        private void reloadAndRemember() {
+            synchronized (WidgetDataRefresh.LOAD_LOCK) {
+                loadData();
+                WidgetDataRefresh.remember(mAppWidgetId, displaySnapshot());
+            }
+        }
+
+        // Uses the same loader as the launcher, without notifying or replacing its views.
+        java.util.List<Object> readSnapshot() {
+            loadData();
+            return displaySnapshot();
+        }
+
+        private java.util.List<Object> displaySnapshot() {
+            if (mLoadFailed || mModel == null) return null;
+            java.util.List<Object> rows = new java.util.ArrayList<>();
+            for (RowInfo row : mModel.mRowInfos) {
+                if (row.mType == RowInfo.TYPE_DAY) {
+                    DayInfo day = mModel.mDayInfos.get(row.mIndex);
+                    rows.add(java.util.Arrays.asList(row.mType, day.mJulianDay, day.mDayLabel));
+                    continue;
+                }
+                EventInfo event = mModel.mEventInfos.get(row.mIndex);
+                String countdown = event.id < -1 ? "" :
+                        com.android.calendar.EventCountdown.widgetLabel(mContext, event.id, event.start);
+                String title = countdown.isEmpty() ? event.title : event.title + " · " + countdown;
+                boolean compact = event.allDay || event.undated;
+                rows.add(java.util.Arrays.asList(row.mType, event.id, event.start, event.end,
+                        event.allDay, event.undated, event.color, event.status,
+                        event.visibTitle, event.visibTitle == View.VISIBLE ? title : null,
+                        event.visibTitle == View.VISIBLE ? event.itemState : null,
+                        compact ? View.GONE : event.visibWhen,
+                        !compact && event.visibWhen == View.VISIBLE ? event.when : null,
+                        compact ? View.GONE : event.visibWhere,
+                        !compact && event.visibWhere == View.VISIBLE ? event.where : null));
+            }
+            return rows;
+        }
+
 
         @Override
         public void onDestroy() {
@@ -358,19 +395,7 @@ public class CalendarAppWidgetService extends RemoteViewsService {
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
             if (Intent.ACTION_PROVIDER_CHANGED.equals(action) || ACTION_WIDGET_DATA_CHANGED.equals(action)) {
-                if (sDataRefreshPending) return;
-                sDataRefreshPending = true;
-                Context appContext = context.getApplicationContext();
-                // Keep the process alive while handling a cold-start provider broadcast.
-                PendingResult pending = goAsync();
-                new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                    sDataRefreshPending = false;
-                    try {
-                        Utils.refreshWidgetCollections(appContext);
-                    } finally {
-                        if (pending != null) pending.finish();
-                    }
-                }, DATA_REFRESH_WINDOW_MS);
+                WidgetDataRefresh.request(context, goAsync());
                 return;
             }
             if (!Utils.getWidgetScheduledUpdateAction(context).equals(action)) return;
