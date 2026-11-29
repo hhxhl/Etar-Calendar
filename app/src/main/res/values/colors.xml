@@ -106,7 +106,6 @@
     <color name="chip_background_invalid">#db4437</color>
 
     <color name="chips_dropdown_text_default">#ffffff</color>
-    <color name="chips_dropdown_text_activated">@android:color/white</color>
 
     <!-- Tablet specific colors -->
 
