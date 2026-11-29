@@ -30,9 +30,6 @@ import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
 import android.database.Cursor;
 import android.net.Uri;
-import android.os.Handler;
-import android.os.HandlerThread;
-import android.os.PowerManager;
 import android.provider.CalendarContract.Attendees;
 import android.provider.CalendarContract.Calendars;
 import android.provider.CalendarContract.Events;
@@ -76,7 +73,6 @@ public class AlertReceiver extends BroadcastReceiver {
     public static final String EVENT_REMINDER_APP_ACTION =
             "com.android.calendar.EVENT_REMINDER_APP";
     public static final String ACTION_DISMISS_OLD_REMINDERS = "removeOldReminders";
-    static final Object mStartingServiceSync = new Object();
     private static final String TAG = "AlertReceiver";
     private static final String MAP_ACTION = "com.android.calendar.MAP";
     private static final String CALL_ACTION = "com.android.calendar.CALL";
@@ -107,14 +103,12 @@ public class AlertReceiver extends BroadcastReceiver {
     private static final int EVENT_INDEX_ACCOUNT_NAME = 1;
     private static final int EVENT_INDEX_TITLE = 2;
     private static final int EVENT_INDEX_ORGANIZER = 3;
-    static PowerManager.WakeLock mStartingService;
-    private static Handler sAsyncHandler;
-
-    static {
-        HandlerThread thr = new HandlerThread("AlertReceiver async");
-        thr.start();
-        sAsyncHandler = new Handler(thr.getLooper());
-    }
+    // Like TaskAlarmReceiver, process short alarm work asynchronously without
+    // scheduling a foreground worker or dynamically enabling components.
+    private static final java.util.concurrent.ThreadPoolExecutor ALERT_EXECUTOR =
+            new java.util.concurrent.ThreadPoolExecutor(0, 1, 10,
+                    java.util.concurrent.TimeUnit.SECONDS,
+                    new java.util.concurrent.LinkedBlockingQueue<>());
 
     private static PendingIntent createClickEventIntent(Context context, long eventId,
         int notificationId, long startMillis, long endMillis) {
@@ -794,7 +788,18 @@ public class AlertReceiver extends BroadcastReceiver {
                 context.startActivity(i);
             }
         } else {
-            AlertUtils.scheduleAlertWorker(context, action);
+            Context app = context.getApplicationContext();
+            PendingResult pending = goAsync();
+            ALERT_EXECUTOR.execute(() -> {
+                try {
+                    AlertService.createChannels(app);
+                    AlertService.handleAction(app, action);
+                } catch (RuntimeException error) {
+                    Log.e(TAG, "Could not process calendar alert: " + action, error);
+                } finally {
+                    pending.finish();
+                }
+            });
         }
     }
 

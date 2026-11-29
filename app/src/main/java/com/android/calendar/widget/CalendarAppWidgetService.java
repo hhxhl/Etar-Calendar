@@ -42,7 +42,6 @@ import com.android.calendar.calendarcommon2.Time;
 import ws.xsoh.etar.R;
 
 public class CalendarAppWidgetService extends RemoteViewsService {
-    public static final String ACTION_WIDGET_DATA_CHANGED = "com.android.calendar.WIDGET_DATA_CHANGED";
     static final int EVENT_MIN_COUNT = 20;
     static final int EVENT_MAX_COUNT = 100;
     static final String[] EVENT_PROJECTION = new String[] {
@@ -153,7 +152,6 @@ public class CalendarAppWidgetService extends RemoteViewsService {
         }
 
         private void loadData() {
-            mLoadFailed = false;
             if (mContext == null) return;
             String tz = Utils.getTimeZone(mContext, null);
             long now = System.currentTimeMillis();
@@ -163,7 +161,6 @@ public class CalendarAppWidgetService extends RemoteViewsService {
                 mModel = buildWidgetModelWithTasks(cursor, tz);
                 scheduleNextUpdate(calculateUpdateTime(mModel, now, tz));
             } catch (Exception e) {
-                mLoadFailed = true;
                 Log.e(TAG, "Error loading events for widget " + mAppWidgetId, e);
                 // Retain the last snapshot on provider failure and arrange a retry.
                 scheduleNextUpdate(now + UPDATE_TIME_NO_EVENTS);
@@ -186,56 +183,14 @@ public class CalendarAppWidgetService extends RemoteViewsService {
         @Override
         public void onCreate() {
             WidgetRefreshTrace.log("agenda factory create id=" + mAppWidgetId);
-            reloadAndRemember();
+            loadData();
         }
 
         @Override
         public void onDataSetChanged() {
             WidgetRefreshTrace.log("agenda factory changed id=" + mAppWidgetId);
-            reloadAndRemember();
-        }
-
-        private boolean mLoadFailed;
-
-        private void reloadAndRemember() {
-            synchronized (WidgetDataRefresh.LOAD_LOCK) {
-                loadData();
-                WidgetDataRefresh.remember(mAppWidgetId, displaySnapshot());
-            }
-        }
-
-        // Uses the same loader as the launcher, without notifying or replacing its views.
-        java.util.List<Object> readSnapshot() {
             loadData();
-            return displaySnapshot();
         }
-
-        private java.util.List<Object> displaySnapshot() {
-            if (mLoadFailed || mModel == null) return null;
-            java.util.List<Object> rows = new java.util.ArrayList<>();
-            for (RowInfo row : mModel.mRowInfos) {
-                if (row.mType == RowInfo.TYPE_DAY) {
-                    DayInfo day = mModel.mDayInfos.get(row.mIndex);
-                    rows.add(java.util.Arrays.asList(row.mType, day.mJulianDay, day.mDayLabel));
-                    continue;
-                }
-                EventInfo event = mModel.mEventInfos.get(row.mIndex);
-                String countdown = event.id < -1 ? "" :
-                        com.android.calendar.EventCountdown.widgetLabel(mContext, event.id, event.start);
-                String title = countdown.isEmpty() ? event.title : event.title + " · " + countdown;
-                boolean compact = event.allDay || event.undated;
-                rows.add(java.util.Arrays.asList(row.mType, event.id, event.start, event.end,
-                        event.allDay, event.undated, event.color, event.status,
-                        event.visibTitle, event.visibTitle == View.VISIBLE ? title : null,
-                        event.visibTitle == View.VISIBLE ? event.itemState : null,
-                        compact ? View.GONE : event.visibWhen,
-                        !compact && event.visibWhen == View.VISIBLE ? event.when : null,
-                        compact ? View.GONE : event.visibWhere,
-                        !compact && event.visibWhere == View.VISIBLE ? event.where : null));
-            }
-            return rows;
-        }
-
 
         @Override
         public void onDestroy() {
@@ -398,8 +353,8 @@ public class CalendarAppWidgetService extends RemoteViewsService {
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
             WidgetRefreshTrace.log("data receive " + action);
-            if (Intent.ACTION_PROVIDER_CHANGED.equals(action) || ACTION_WIDGET_DATA_CHANGED.equals(action)) {
-                WidgetDataRefresh.request(context, goAsync());
+            if (Intent.ACTION_PROVIDER_CHANGED.equals(action)) {
+                Utils.notifyWidgetDataChanged(context);
                 return;
             }
             if (!Utils.getWidgetScheduledUpdateAction(context).equals(action)) return;

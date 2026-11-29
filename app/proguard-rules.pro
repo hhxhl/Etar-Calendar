@@ -60,11 +60,6 @@
   public *** apply();
 }
 
-# WorkManager stores worker class names in its database across application updates.
--keep class com.android.calendar.alerts.AlertWorker {
-    public <init>(android.content.Context, androidx.work.WorkerParameters);
-}
-
 # Fragment class names are used for saved-state restoration and navigation.
 -keep class com.android.calendar.** extends androidx.fragment.app.Fragment {
     public <init>();

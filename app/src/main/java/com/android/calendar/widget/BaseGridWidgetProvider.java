@@ -212,7 +212,8 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-        performUpdate(context, appWidgetManager, appWidgetIds, true, true);
+        // Ordinary system updates must not invalidate an unchanged widget shell.
+        performUpdate(context, appWidgetManager, appWidgetIds, false, false);
     }
 
     @Override
@@ -221,7 +222,6 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
         for (int appWidgetId : appWidgetIds) {
             ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE))
                     .cancel(getUpdateIntent(context, appWidgetId));
-            WidgetDataRefresh.forget(appWidgetId);
             WidgetUtils.INSTANCE.deleteWidgetCalendarIds(context, appWidgetId);
             sHeaders.remove(appWidgetId);
             sBackgrounds.remove(appWidgetId);
@@ -232,7 +232,7 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager appWidgetManager,
             int appWidgetId, Bundle newOptions) {
-        performUpdate(context, appWidgetManager, new int[]{appWidgetId}, true, true);
+        performUpdate(context, appWidgetManager, new int[]{appWidgetId}, false, false);
     }
 
     @Override

@@ -185,7 +185,6 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
         for (int appWidgetId : appWidgetIds) {
             ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE))
                     .cancel(getUpdateIntent(context, appWidgetId));
-            WidgetDataRefresh.forget(appWidgetId);
             WidgetUtils.INSTANCE.deleteWidgetCalendarIds(context, appWidgetId);
             sHeaders.remove(appWidgetId);
             sBackgrounds.remove(appWidgetId);
@@ -198,7 +197,9 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
      */
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-        performUpdate(context, appWidgetManager, appWidgetIds, null /* no eventIds */, true);
+        // A package/component change can also deliver APPWIDGET_UPDATE.
+        // Rebuild only if the process-local layout state is missing.
+        performUpdate(context, appWidgetManager, appWidgetIds, null /* no eventIds */, false, false);
     }
 
     /**

@@ -127,8 +127,6 @@ dependencies {
 	implementation(libs.androidx.appcompat)
 	implementation(libs.androidx.constraintlayout)
 	implementation(libs.google.android.material)
-    implementation(libs.androidx.work.runtime)
-    implementation(libs.androidx.concurrent.futures)
     testImplementation(libs.junit)
 	testImplementation(libs.androidx.test.runner)
 	androidTestImplementation(libs.androidx.test.runner)

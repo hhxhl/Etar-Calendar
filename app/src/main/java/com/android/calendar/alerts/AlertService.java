@@ -17,6 +17,7 @@
 package com.android.calendar.alerts;
 
 import android.Manifest;
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -37,7 +38,6 @@ import android.text.TextUtils;
 import android.text.format.DateUtils;
 import android.util.Log;
 
-import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
@@ -53,12 +53,11 @@ import java.util.TimeZone;
 import ws.xsoh.etar.R;
 
 /**
- * Static service class is used to handle calendar event reminders. Called by AlertWorker.
+ * Shared calendar event reminder processing, invoked by AlertReceiver.
  */
 public class AlertService {
 
     public static final String ALERT_CHANNEL_GROUP_ID = "alert_channel_group_01";
-    public static final String FOREGROUND_CHANNEL_ID = "foreground_channel_01";
 
     // Hard limit to the number of notifications displayed.
     public static final int MAX_NOTIFICATIONS = 20;
@@ -849,19 +848,12 @@ public class AlertService {
                 !Boolean.TRUE.equals(sReceivedProviderReminderBroadcast)) ||
                 action.equals(Intent.ACTION_LOCALE_CHANGED)) {
 
-            // b/7652098: Add a delay after the provider-changed event before refreshing
-            // notifications to help issue with the unbundled app installed on HTC having
-            // stale notifications.
-            if (action.equals(Intent.ACTION_PROVIDER_CHANGED)) {
-                try {
-                    Thread.sleep(5000);
-                } catch (Exception e) {
-                    // Ignore.
-                }
-            }
-
             updateAlertNotification(context);
-        } else if (action.equals(Intent.ACTION_TIME_CHANGED)) {
+        } else if (action.equals(Intent.ACTION_TIME_CHANGED)
+                || action.equals(Intent.ACTION_TIMEZONE_CHANGED)
+                || action.equals(Intent.ACTION_BOOT_COMPLETED)
+                || action.equals(Intent.ACTION_MY_PACKAGE_REPLACED)
+                || action.equals(AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED)) {
             rescheduleAndDisplayTimeChanged(context);
         } else if (action.equals(AlertReceiver.ACTION_DISMISS_OLD_REMINDERS)) {
             dismissOldAlerts(context);
@@ -883,32 +875,12 @@ public class AlertService {
         updateAlertNotification(context);
     }
 
-    public static Notification buildForegroundNotification(Context context, String title, int iconResId, String channelId) {
-
-        return new NotificationCompat.Builder(context, channelId)
-                .setContentTitle(title)
-                .setSmallIcon(iconResId)
-                .setShowWhen(false)
-                .setCategory(Notification.CATEGORY_SERVICE)
-                .build();
-    }
-
     public static void createChannels(Context context) {
         NotificationManager nm =
                 (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
 
         // Create a channel per calendar (so that the user can turn it off with granularity)
         UtilsKt.createPerCalendarChannels(context, nm);
-
-        // Create a "Background tasks" channel to keep the app alive
-        NotificationChannel foregroundChannel = new NotificationChannel(
-                FOREGROUND_CHANNEL_ID,
-                context.getString(R.string.foreground_notification_channel_name),
-                NotificationManager.IMPORTANCE_LOW);
-        foregroundChannel.setDescription(
-                context.getString(R.string.foreground_notification_channel_description));
-
-        nm.createNotificationChannel(foregroundChannel);
     }
 
     // Added wrapper for testing

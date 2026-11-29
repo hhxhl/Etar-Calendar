@@ -24,6 +24,7 @@ import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.app.SearchManager;
+import android.appwidget.AppWidgetManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -63,7 +64,6 @@ import com.android.calendar.CalendarEventModel.ReminderEntry;
 import com.android.calendar.CalendarUtils.TimeZoneUtils;
 import com.android.calendar.settings.GeneralPreferences;
 import com.android.calendar.widget.CalendarAppWidgetProvider;
-import com.android.calendar.widget.CalendarAppWidgetService;
 import com.android.calendar.widget.MonthAppWidgetProvider;
 import com.android.calendar.widget.WeekAppWidgetProvider;
 import com.android.calendar.calendarcommon2.Time;
@@ -293,11 +293,26 @@ public class Utils {
         return "com.android.calendar.APPWIDGET_SCHEDULED_UPDATE";
     }
 
-    /** Request a coalesced data-only refresh, including local task and countdown changes. */
+    /** Refresh only collection content; never reapply the widget shell. */
     public static void notifyWidgetDataChanged(Context context) {
         if (!CalendarAppWidgetProvider.isWidgetSupported(context)) return;
-        context.sendBroadcast(new Intent(CalendarAppWidgetService.ACTION_WIDGET_DATA_CHANGED)
-                .setClass(context, CalendarAppWidgetService.CalendarFactory.class));
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        if (manager == null) return;
+        notifyWidgetCollection(manager, context, CalendarAppWidgetProvider.class, R.id.events_list);
+        notifyWidgetCollection(manager, context, MonthAppWidgetProvider.class, R.id.grid_view);
+        notifyWidgetCollection(manager, context, WeekAppWidgetProvider.class, R.id.grid_view);
+    }
+
+    private static void notifyWidgetCollection(AppWidgetManager manager, Context context,
+            Class<?> provider, int viewId) {
+        int[] ids = manager.getAppWidgetIds(new ComponentName(context, provider));
+        if (ids.length > 0) {
+            if (Log.isLoggable("EtarWidgetTrace", Log.DEBUG)) {
+                Log.d("EtarWidgetTrace", "notify " + provider.getSimpleName()
+                        + " ids=" + Arrays.toString(ids) + " source=data");
+            }
+            manager.notifyAppWidgetViewDataChanged(ids, viewId);
+        }
     }
 
     /**

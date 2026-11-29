@@ -36,10 +36,6 @@ import android.text.format.DateUtils;
 import android.util.Log;
 
 import androidx.core.content.ContextCompat;
-import androidx.work.Data;
-import androidx.work.ExistingWorkPolicy;
-import androidx.work.OneTimeWorkRequest;
-import androidx.work.WorkManager;
 
 import com.android.calendar.EventInfoActivity;
 import com.android.calendar.Utils;
@@ -91,7 +87,15 @@ public class AlertUtils {
         return new AlarmManagerInterface() {
             @Override
             public void set(int type, long triggerAtMillis, PendingIntent operation) {
-                mgr.setExactAndAllowWhileIdle(type, triggerAtMillis, operation);
+                try {
+                    if (mgr.canScheduleExactAlarms()) {
+                        mgr.setExactAndAllowWhileIdle(type, triggerAtMillis, operation);
+                    } else {
+                        mgr.setAndAllowWhileIdle(type, triggerAtMillis, operation);
+                    }
+                } catch (SecurityException denied) {
+                    mgr.setAndAllowWhileIdle(type, triggerAtMillis, operation);
+                }
             }
         };
     }
@@ -356,28 +360,4 @@ public class AlertUtils {
         return Time.getJulianDay(endMillis, timeObj.getGmtOffset()) - startDay;
     }
 
-    /**
-     * Queues the AlertWorker with a specific action and a REPLACE policy
-     *
-     * @param context The application context.
-     * @param action The action to be triggered, e.g., Intent.ACTION_TIME_CHANGED.
-     */
-    public static void scheduleAlertWorker(Context context, String action) {
-        // Create input data for the worker
-        Data inputData = new Data.Builder()
-                .putString(AlertWorker.KEY_ACTION, action)
-                .build();
-
-        // Create a work request
-        OneTimeWorkRequest alertWorkRequest = new OneTimeWorkRequest.Builder(AlertWorker.class)
-                .setInputData(inputData)
-                .addTag("alert_processing_work")
-                .build();
-
-        // Queue work to avoid duplicates
-        WorkManager.getInstance(context).enqueueUniqueWork(
-                "CalendarAlertProcessing",
-                ExistingWorkPolicy.REPLACE,
-                alertWorkRequest);
-    }
 }
