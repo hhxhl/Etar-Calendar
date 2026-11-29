@@ -74,7 +74,6 @@ class WidgetMenuActivity : Activity() {
             ))
         }
 
-        addItem(R.string.widget_menu_settings) { WidgetUtils.getConfigureIntent(this, widgetId) }
         addItem(R.string.widget_menu_add_event) { WidgetUtils.getAddEventIntent(this) }
         addItem(R.string.tasks_title) { WidgetUtils.getAddTaskIntent(this) }
 
