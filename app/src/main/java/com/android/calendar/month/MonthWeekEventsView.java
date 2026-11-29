@@ -659,7 +659,7 @@ public class MonthWeekEventsView extends SimpleWeekView {
     }
 
     protected class DayEventSorter {
-        private final EventFormat virtualFormat = new EventFormat(0, 0);
+        private final MonthEventFormat virtualFormat = new MonthEventFormat(0, 0);
         private LinkedList<FormattedEventBase> mRemainingEvents;
         private BoundariesSetter mFixedHeightBoundaries;
         private FormattedEventBase mVirtualEvent;
@@ -816,7 +816,7 @@ public class MonthWeekEventsView extends SimpleWeekView {
 
         /**
          * Handles text formatting in events - sets number of lines in in each event.
-         * In order to produce right values DaySpan needs to be set first (in EventFormat)
+         * In order to produce right values DaySpan needs to be set first (in MonthEventFormat)
          */
         protected void preFormatEventText(ViewDetailsPreferences.Preferences preferences) {
             for (ArrayList<FormattedEventBase> dayEvents : mFormattedEvents) {
@@ -866,12 +866,12 @@ public class MonthWeekEventsView extends SimpleWeekView {
             return mRegularBoundaries;
         }
 
-        protected FormattedEventBase makeFormattedEvent(Event event, EventFormat format) {
+        protected FormattedEventBase makeFormattedEvent(Event event, MonthEventFormat format) {
             return new FormattedEvent(event, format, getBoundariesSetter(event));
         }
 
         // day is provided as an optimisation to look only on a certain day
-        protected EventFormat getFormatByEvent(Event event, int day) {
+        protected MonthEventFormat getFormatByEvent(Event event, int day) {
             if (day < 0 || mFormattedEvents.size() <= day) {
                 return null;
             }
@@ -894,18 +894,18 @@ public class MonthWeekEventsView extends SimpleWeekView {
             }
             for (Event event : dayEvents) {
                 if (event == null) {
-                    EventFormat format = new EventFormat(day, daysInWeek);
+                    MonthEventFormat format = new MonthEventFormat(day, daysInWeek);
                     format.hide(day);
                     formattedDayEvents.add(new NullFormattedEvent(format, mFullDayBoundaries));
                     continue;
                 }
-                EventFormat lastFormat = getFormatByEvent(event, day -1);
+                MonthEventFormat lastFormat = getFormatByEvent(event, day -1);
                 if ((lastFormat != null) && (event.drawAsAllday())) {
                     lastFormat.extendDaySpan(day);
                     formattedDayEvents.add(makeFormattedEvent(event, lastFormat));
                 }
                 else if (lastFormat == null) {
-                    EventFormat format = new EventFormat(day, daysInWeek);
+                    MonthEventFormat format = new MonthEventFormat(day, daysInWeek);
                     formattedDayEvents.add(makeFormattedEvent(event, format));
                 }
             }
@@ -1309,99 +1309,16 @@ public class MonthWeekEventsView extends SimpleWeekView {
     /**
      * Contains information about event formatting
      */
-    protected static class EventFormat {
-        private int mLines;
-        private int[] mDaySpan;
-        private int mYIndex;
-        private boolean mPartiallyHidden;
-        private final int Y_INDEX_NOT_SET = -1;
-
-        public EventFormat(int day, int weekDays) {
-            mDaySpan = new int[weekDays];
-            if (day < weekDays && day >= 0) {
-                mDaySpan[day] = 1;
-            }
-            mLines = 1;
-            mYIndex = Y_INDEX_NOT_SET;
-            mPartiallyHidden = false;
-        }
-
-        /**
-         * Returns information about how many event lines are above this event
-         * If y-order is not yet determined returns -1
-         * @return
-         */
-        public int getYIndex() { return mYIndex;}
-        public void setYIndex(int index) { mYIndex = index;}
-        public boolean isVisible() { return mLines > 0; }
-        public void hide(int day) {
-            if (mDaySpan.length <= day) {
-                return;
-            }
-            if (getTotalSpan() > 1) {
-                mPartiallyHidden = true;
-                int splitIndex = day;
-                while (splitIndex >= 0) {
-                    if (mDaySpan[splitIndex] > 0) {
-                        break;
-                    }
-                    splitIndex--;
-                }
-                int span = mDaySpan[splitIndex];
-                mDaySpan[splitIndex] = day - splitIndex;
-                mDaySpan[day] = 0;
-                if (mDaySpan.length > day + 1) {
-                    mDaySpan[day + 1] = span - 1 - mDaySpan[splitIndex];
-                }
-            } else {
-                mLines = 0;
-                mPartiallyHidden = false;
-            }
-        }
-
-        public boolean isPartiallyHidden() {
-            return mPartiallyHidden;
-        }
-        public int getEventLines() { return  mLines; }
-
-        /**
-         * If event is visible, sets new value of event lines
-         * @param lines
-         */
-        public void setEventLines(int lines) {
-            if (mLines != 0) {
-                mLines = lines;
-            }
-        }
-        public void capEventLinesAt(int cap) { mLines = Math.min(mLines, cap); }
-        public void extendDaySpan(int day) {
-            for (int index = Math.min(day, mDaySpan.length - 1); index >= 0; index--) {
-                if (mDaySpan[index] > 0) {
-                    mDaySpan[index]++;
-                    break;
-                }
-            }
-        }
-        public int getDaySpan(int day) { return day < mDaySpan.length ? mDaySpan[day] : 0; }
-        public int getTotalSpan() {
-            int span = 0;
-            for (int i : mDaySpan) {
-                span += i;
-            }
-            return span;
-        }
-    }
-
     protected abstract class FormattedEventBase {
         protected BoundariesSetter mBoundaries;
-        protected EventFormat mFormat;
-        FormattedEventBase(EventFormat format, BoundariesSetter boundaries) {
+        protected MonthEventFormat mFormat;
+        FormattedEventBase(MonthEventFormat format, BoundariesSetter boundaries) {
             mBoundaries = boundaries;
             mFormat = format;
         }
         public void setBoundaries(BoundariesSetter boundaries) { mBoundaries = boundaries; }
         public boolean isBordered() { return mBoundaries.hasBorder(); }
-        public EventFormat getFormat() { return mFormat; }
+        public MonthEventFormat getFormat() { return mFormat; }
         public abstract void initialPreFormatText(ViewDetailsPreferences.Preferences preferences);
         protected abstract boolean isTimeInNextLine(ViewDetailsPreferences.Preferences preferences);
         public abstract void draw(Canvas canvas, ViewDetailsPreferences.Preferences preferences, int day);
@@ -1425,7 +1342,7 @@ public class MonthWeekEventsView extends SimpleWeekView {
     }
 
     protected class NullFormattedEvent extends FormattedEventBase {
-        NullFormattedEvent(EventFormat format, BoundariesSetter boundaries) {
+        NullFormattedEvent(MonthEventFormat format, BoundariesSetter boundaries) {
             super(format, boundaries);
         }
 
@@ -1448,7 +1365,7 @@ public class MonthWeekEventsView extends SimpleWeekView {
     protected class FormattedEvent extends FormattedEventBase {
         private Event mEvent;
         private String[] mTextLines;
-        public FormattedEvent(Event event, EventFormat format, BoundariesSetter boundaries) {
+        public FormattedEvent(Event event, MonthEventFormat format, BoundariesSetter boundaries) {
             super(format, boundaries);
             mEvent = event;
         }
