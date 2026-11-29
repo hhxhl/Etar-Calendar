@@ -25,7 +25,6 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.provider.CalendarContract.Instances;
 import android.util.Log;
-import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
 
@@ -58,6 +57,14 @@ public class MonthAppWidgetService extends RemoteViewsService {
                 + Instances.START_DAY + " ASC, "
                 + Instances.START_MINUTE + " ASC";
         private static final int MAX_VISIBLE_EVENTS = 3; // Tied to layout: 3 event row slots
+        private static final GridWidgetRows.Slot[] SLOTS = {
+                new GridWidgetRows.Slot(R.id.month_cell_event_row_1, R.id.month_cell_event_surface_1,
+                        R.id.month_cell_event_bar_1, R.id.month_cell_event_state_1, R.id.month_cell_event_text_1, 0),
+                new GridWidgetRows.Slot(R.id.month_cell_event_row_2, R.id.month_cell_event_surface_2,
+                        R.id.month_cell_event_bar_2, R.id.month_cell_event_state_2, R.id.month_cell_event_text_2, 0),
+                new GridWidgetRows.Slot(R.id.month_cell_event_row_3, R.id.month_cell_event_surface_3,
+                        R.id.month_cell_event_bar_3, R.id.month_cell_event_state_3, R.id.month_cell_event_text_3, 0),
+        };
 
         private static final int DEFAULT_CELL_HEIGHT_PX = 96;
         // Each event chip: 11dp height + 1dp margin
@@ -128,58 +135,20 @@ public class MonthAppWidgetService extends RemoteViewsService {
                     Instant.ofEpochMilli(cell.timeMillis).atZone(ZoneId.of(Utils.getTimeZone(mContext, null))).toLocalDate(),
                     cell.isToday, cell.isCurrentMonth);
 
-            // Event chip row/bar/text IDs
-            int[] rowIds = {
-                    R.id.month_cell_event_row_1,
-                    R.id.month_cell_event_row_2,
-                    R.id.month_cell_event_row_3,
-            };
-            int[] barIds = {
-                    R.id.month_cell_event_bar_1,
-                    R.id.month_cell_event_bar_2,
-                    R.id.month_cell_event_bar_3,
-            };
-            int[] surfaceIds = {
-                    R.id.month_cell_event_surface_1,
-                    R.id.month_cell_event_surface_2,
-                    R.id.month_cell_event_surface_3,
-            };
-            int[] stateIds = {
-                    R.id.month_cell_event_state_1,
-                    R.id.month_cell_event_state_2,
-                    R.id.month_cell_event_state_3,
-            };
-            int[] textIds = {
-                    R.id.month_cell_event_text_1,
-                    R.id.month_cell_event_text_2,
-                    R.id.month_cell_event_text_3,
-            };
-
             int totalEvents = cell.eventChips.size();
-            boolean showOverflow = totalEvents > mMaxEventsWithoutOverflow;
-            int visibleLimit = showOverflow ? mMaxEventsWithOverflow : mMaxEventsWithoutOverflow;
-            int visibleCount = Math.min(totalEvents, visibleLimit);
-            int pad = mEventRowPaddingPx;
-
-            for (int i = 0; i < rowIds.length; i++) {
-                if (i < visibleCount) {
-                    MonthAppWidgetModel.EventChip chip = cell.eventChips.get(i);
-                    views.setViewVisibility(rowIds[i], View.VISIBLE);
-                    views.setOnClickFillInIntent(rowIds[i],
-                            WidgetClickActivity.itemIntent(chip.taskId, cell.timeMillis));
-
-                    com.android.calendar.ItemAppearance.bindWidget(mContext, views, chip.color,
-                            surfaceIds[i], barIds[i], textIds[i]);
-                    boolean showTitle = !chip.isAllDay || chip.spanType == MonthAppWidgetModel.EventChip.SPAN_START
-                            || chip.spanType == MonthAppWidgetModel.EventChip.SPAN_SINGLE;
-                    views.setViewVisibility(barIds[i], showTitle ? View.VISIBLE : View.GONE);
-                    views.setTextViewText(textIds[i], com.android.calendar.ItemAppearance.itemText(showTitle ? chip.title : ""));
-                    com.android.calendar.ItemStateIcons.bindWidget(views, stateIds[i], chip.itemState, showTitle);
-                    com.android.calendar.ItemAppearance.tintWidgetIcon(mContext, views, stateIds[i], chip.color);
-                    views.setViewPadding(rowIds[i], pad, 0, pad, 0);
-                } else {
-                    views.setViewVisibility(rowIds[i], View.GONE);
+            int visibleCount = GridWidgetRows.visibleCount(totalEvents,
+                    mMaxEventsWithoutOverflow, mMaxEventsWithOverflow);
+            for (int i = 0; i < SLOTS.length; i++) {
+                GridWidgetRows.Slot slot = SLOTS[i];
+                if (i >= visibleCount) {
+                    slot.hide(views);
+                    continue;
                 }
+                MonthAppWidgetModel.EventChip chip = cell.eventChips.get(i);
+                boolean showTitle = !chip.isAllDay || chip.spanType == MonthAppWidgetModel.EventChip.SPAN_START
+                        || chip.spanType == MonthAppWidgetModel.EventChip.SPAN_SINGLE;
+                slot.bind(mContext, views, chip.color, chip.itemState, chip.title, showTitle,
+                        null, chip.taskId, cell.timeMillis, mEventRowPaddingPx);
             }
 
             WidgetHeaderUtils.bindOverflow(mContext, views, R.id.month_cell_overflow, totalEvents - visibleCount);

@@ -26,7 +26,6 @@ import android.database.Cursor;
 import android.provider.CalendarContract.Instances;
 import android.text.format.DateFormat;
 import android.util.Log;
-import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
 
@@ -60,6 +59,18 @@ public class WeekAppWidgetService extends RemoteViewsService {
                 + Instances.TITLE + " ASC";
 
         private static final int MAX_VISIBLE_EVENTS = 5; // Tied to layout: 5 event row slots
+        private static final GridWidgetRows.Slot[] SLOTS = {
+                new GridWidgetRows.Slot(R.id.week_cell_event_row_1, R.id.week_cell_event_surface_1,
+                        R.id.week_cell_event_bar_1, R.id.week_cell_event_state_1, R.id.week_cell_event_text_1, R.id.week_cell_event_time_1),
+                new GridWidgetRows.Slot(R.id.week_cell_event_row_2, R.id.week_cell_event_surface_2,
+                        R.id.week_cell_event_bar_2, R.id.week_cell_event_state_2, R.id.week_cell_event_text_2, R.id.week_cell_event_time_2),
+                new GridWidgetRows.Slot(R.id.week_cell_event_row_3, R.id.week_cell_event_surface_3,
+                        R.id.week_cell_event_bar_3, R.id.week_cell_event_state_3, R.id.week_cell_event_text_3, R.id.week_cell_event_time_3),
+                new GridWidgetRows.Slot(R.id.week_cell_event_row_4, R.id.week_cell_event_surface_4,
+                        R.id.week_cell_event_bar_4, R.id.week_cell_event_state_4, R.id.week_cell_event_text_4, R.id.week_cell_event_time_4),
+                new GridWidgetRows.Slot(R.id.week_cell_event_row_5, R.id.week_cell_event_surface_5,
+                        R.id.week_cell_event_bar_5, R.id.week_cell_event_state_5, R.id.week_cell_event_text_5, R.id.week_cell_event_time_5),
+        };
 
         private static final int DEFAULT_CELL_HEIGHT_PX = 200;
         private static final int EVENT_ROW_HEIGHT_DP = 15;
@@ -124,79 +135,19 @@ public class WeekAppWidgetService extends RemoteViewsService {
             WidgetHeaderUtils.bindGridDate(mContext, views, R.id.week_cell_day, R.id.week_cell_localized,
                     LocalDate.of(day.year, day.month + 1, day.dayNumber), day.isToday, true);
 
-            // Event row IDs
-            int[] rowIds = {
-                    R.id.week_cell_event_row_1,
-                    R.id.week_cell_event_row_2,
-                    R.id.week_cell_event_row_3,
-                    R.id.week_cell_event_row_4,
-                    R.id.week_cell_event_row_5,
-            };
-            int[] barIds = {
-                    R.id.week_cell_event_bar_1,
-                    R.id.week_cell_event_bar_2,
-                    R.id.week_cell_event_bar_3,
-                    R.id.week_cell_event_bar_4,
-                    R.id.week_cell_event_bar_5,
-            };
-            int[] timeIds = {
-                    R.id.week_cell_event_time_1,
-                    R.id.week_cell_event_time_2,
-                    R.id.week_cell_event_time_3,
-                    R.id.week_cell_event_time_4,
-                    R.id.week_cell_event_time_5,
-            };
-            int[] surfaceIds = {
-                    R.id.week_cell_event_surface_1,
-                    R.id.week_cell_event_surface_2,
-                    R.id.week_cell_event_surface_3,
-                    R.id.week_cell_event_surface_4,
-                    R.id.week_cell_event_surface_5,
-            };
-            int[] stateIds = {
-                    R.id.week_cell_event_state_1,
-                    R.id.week_cell_event_state_2,
-                    R.id.week_cell_event_state_3,
-                    R.id.week_cell_event_state_4,
-                    R.id.week_cell_event_state_5,
-            };
-            int[] textIds = {
-                    R.id.week_cell_event_text_1,
-                    R.id.week_cell_event_text_2,
-                    R.id.week_cell_event_text_3,
-                    R.id.week_cell_event_text_4,
-                    R.id.week_cell_event_text_5,
-            };
-
             int totalEvents = day.events.size();
-            boolean showOverflow = totalEvents > mMaxEventsWithoutOverflow;
-            int visibleLimit = showOverflow ? mMaxEventsWithOverflow : mMaxEventsWithoutOverflow;
-            int visibleCount = Math.min(totalEvents, visibleLimit);
-
-            for (int i = 0; i < rowIds.length; i++) {
-                if (i < visibleCount) {
-                    WeekAppWidgetModel.EventInfo event = day.events.get(i);
-                    views.setViewVisibility(rowIds[i], View.VISIBLE);
-                    views.setOnClickFillInIntent(rowIds[i],
-                            WidgetClickActivity.itemIntent(event.taskId, day.timeMillis));
-
-                    com.android.calendar.ItemAppearance.bindWidget(mContext, views, event.color,
-                            surfaceIds[i], barIds[i], textIds[i], timeIds[i]);
-                    views.setViewVisibility(barIds[i], View.VISIBLE);
-                    if (!event.isAllDay && event.timeLabel != null && !event.timeLabel.isEmpty()) {
-                        views.setViewVisibility(timeIds[i], View.VISIBLE);
-                        views.setTextViewText(timeIds[i], com.android.calendar.ItemAppearance.itemText(event.timeLabel));
-                    } else {
-                        views.setViewVisibility(timeIds[i], View.GONE);
-                    }
-                    views.setTextViewText(textIds[i], com.android.calendar.ItemAppearance.itemText(event.title));
-                    com.android.calendar.ItemStateIcons.bindWidget(views, stateIds[i], event.itemState, true);
-                    com.android.calendar.ItemAppearance.tintWidgetIcon(mContext, views, stateIds[i], event.color);
-                    int inset = com.android.calendar.ItemAppearance.widgetGridInset(mContext);
-                    views.setViewPadding(rowIds[i], inset, 0, inset, 0);
-                } else {
-                    views.setViewVisibility(rowIds[i], View.GONE);
+            int visibleCount = GridWidgetRows.visibleCount(totalEvents,
+                    mMaxEventsWithoutOverflow, mMaxEventsWithOverflow);
+            int inset = com.android.calendar.ItemAppearance.widgetGridInset(mContext);
+            for (int i = 0; i < SLOTS.length; i++) {
+                GridWidgetRows.Slot slot = SLOTS[i];
+                if (i >= visibleCount) {
+                    slot.hide(views);
+                    continue;
                 }
+                WeekAppWidgetModel.EventInfo event = day.events.get(i);
+                slot.bind(mContext, views, event.color, event.itemState, event.title, true,
+                        event.isAllDay ? null : event.timeLabel, event.taskId, day.timeMillis, inset);
             }
 
             WidgetHeaderUtils.bindOverflow(mContext, views, R.id.week_cell_overflow, totalEvents - visibleCount);
