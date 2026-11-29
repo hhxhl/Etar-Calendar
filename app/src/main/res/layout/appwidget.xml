@@ -21,7 +21,7 @@
     android:layout_height="match_parent">
 
 <FrameLayout
-    android:id="@+id/widget_background"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layout_gravity="center">
@@ -46,7 +46,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/item_widget_content_inset"
-        android:paddingEnd="4dp">
+        android:paddingEnd="@dimen/widget_spacing_small">
 
         <TextView
             android:id="@+id/date"
@@ -60,11 +60,11 @@
             android:autoSizeMaxTextSize="34sp"
             android:autoSizeStepGranularity="1sp"
             android:textSize="34sp"
-            android:textColor="@color/appwidget_month" />
+            android:textColor="@color/widget_live_accent" />
 
         <TextView
             android:id="@+id/widget_date_lunar_divider"
-            android:layout_width="1dp"
+            android:layout_width="@dimen/widget_divider_width"
             android:layout_height="28dp"
             android:layout_marginStart="5dp"
             android:layout_marginEnd="5dp" />
@@ -86,7 +86,7 @@
 
         <TextView
             android:id="@+id/widget_lunar_weekday_divider"
-            android:layout_width="1dp"
+            android:layout_width="@dimen/widget_divider_width"
             android:layout_height="28dp"
             android:layout_marginStart="5dp"
             android:layout_marginEnd="5dp" />
@@ -104,7 +104,7 @@
             android:autoSizeMaxTextSize="13sp"
             android:autoSizeStepGranularity="1sp"
             android:maxLines="2"
-            android:textColor="@color/appwidget_week" />
+            android:textColor="@color/widget_live_accent" />
 
         <FrameLayout
             android:layout_width="0dp"
@@ -128,7 +128,7 @@
             android:id="@+id/iv_settings"
             android:layout_width="32dp"
             android:layout_height="40dp"
-            android:padding="4dp"
+            android:padding="@dimen/widget_spacing_small"
             android:contentDescription="@string/widget_menu_more_options"
             android:src="@drawable/ic_widget_more" />
     </LinearLayout>
@@ -136,7 +136,7 @@
     <TextView
         android:id="@+id/widget_header_divider"
         android:layout_width="match_parent"
-        android:layout_height="1dp"
+        android:layout_height="@dimen/widget_divider_width"
         android:layout_marginStart="@dimen/item_widget_content_inset"
         android:layout_marginEnd="@dimen/item_widget_content_inset" />
 
@@ -179,7 +179,7 @@
         android:paddingTop="2dp"
         android:paddingStart="@dimen/item_widget_content_inset"
         android:paddingEnd="@dimen/item_widget_content_inset"
-        android:paddingBottom="4dp"
+        android:paddingBottom="@dimen/widget_spacing_small"
         android:clipToPadding="true"
         android:cacheColorHint="@null"
         android:divider="@null"

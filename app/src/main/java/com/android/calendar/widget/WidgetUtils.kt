@@ -123,10 +123,9 @@ object WidgetUtils {
     }
 
     // Background and foreground colors are resolved by the launcher from system resources.
-    @Suppress("UNUSED_PARAMETER")
     @JvmStatic
     fun applyWidgetBackground(context: Context, views: android.widget.RemoteViews,
-                              rootId: Int, appWidgetId: Int) {
+                              appWidgetId: Int) {
         applyOpacity(views, R.id.widget_background_image, getBackgroundOpacity(context, appWidgetId))
     }
 

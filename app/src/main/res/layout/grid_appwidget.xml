@@ -15,7 +15,7 @@
 -->
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/grid_widget_background"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -39,12 +39,12 @@
         android:layout_height="40dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="4dip"
-        android:paddingEnd="4dip">
+        android:paddingStart="@dimen/widget_spacing_small"
+        android:paddingEnd="@dimen/widget_spacing_small">
 
         <FrameLayout
             android:layout_width="40dp"
-            android:layout_height="1dp" />
+            android:layout_height="@dimen/widget_divider_width" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -88,7 +88,7 @@
             android:id="@+id/grid_widget_settings"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:padding="8dp"
+            android:padding="@dimen/widget_spacing_medium"
             android:contentDescription="@string/widget_menu_more_options"
             android:src="@drawable/ic_widget_more" />
     </LinearLayout>
@@ -96,7 +96,7 @@
     <TextView
         android:id="@+id/grid_header_divider"
         android:layout_width="match_parent"
-        android:layout_height="1dp"
+        android:layout_height="@dimen/widget_divider_width"
         android:layout_marginStart="@dimen/item_widget_content_inset"
         android:layout_marginEnd="@dimen/item_widget_content_inset" />
 
@@ -106,8 +106,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingTop="4dip"
-        android:paddingBottom="4dip"
+        android:paddingTop="@dimen/widget_spacing_small"
+        android:paddingBottom="@dimen/widget_spacing_small"
         android:paddingStart="@dimen/item_widget_content_inset"
         android:paddingEnd="@dimen/item_widget_content_inset">
 
@@ -181,7 +181,7 @@
             android:gravity="center"
             android:paddingStart="@dimen/item_widget_content_inset"
             android:paddingEnd="@dimen/item_widget_content_inset"
-            android:paddingBottom="4dp"
+            android:paddingBottom="@dimen/widget_spacing_small"
             android:clipToPadding="true"
             android:numColumns="7"
             android:scrollbars="none"

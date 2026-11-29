@@ -324,7 +324,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
                         WidgetUtils.getLaunchCalendarPendingIntent(context, appWidgetId, millis));
             }
             if (backgroundChanged) {
-                WidgetUtils.applyWidgetBackground(context, views, R.id.widget_background, appWidgetId);
+                WidgetUtils.applyWidgetBackground(context, views, appWidgetId);
             }
             if (geometryChanged) {
                 views.setViewPadding(R.id.widget_area, horizontalPadding, verticalPadding,

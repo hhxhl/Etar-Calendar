@@ -101,10 +101,6 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
         return R.id.grid_widget_title;
     }
 
-    protected int getBackgroundViewId() {
-        return R.id.grid_widget_background;
-    }
-
     protected int getGridViewId() {
         return R.id.grid_view;
     }
@@ -305,7 +301,7 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
                         WidgetUtils.getLaunchCalendarPendingIntent(context, appWidgetId, now));
             }
             if (backgroundChanged) {
-                WidgetUtils.applyWidgetBackground(context, views, getBackgroundViewId(), appWidgetId);
+                WidgetUtils.applyWidgetBackground(context, views, appWidgetId);
             }
 
             if (full) {

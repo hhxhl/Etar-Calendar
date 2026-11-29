@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="widget_background_radius">@android:dimen/system_app_widget_background_radius</dimen>
+    <dimen name="widget_divider_width">1dp</dimen>
+    <dimen name="widget_spacing_small">4dp</dimen>
+    <dimen name="widget_spacing_medium">8dp</dimen>
+    <!-- Shared visual content edge for agenda, week and month widgets. -->
+    <dimen name="item_widget_content_inset">16dp</dimen>
+    <dimen name="item_widget_grid_inset">2dp</dimen>
+    <dimen name="item_widget_row_gap">4dp</dimen>
+</resources>
