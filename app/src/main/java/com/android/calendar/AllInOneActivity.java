@@ -37,14 +37,12 @@ import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
-import android.database.ContentObserver;
 import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.PowerManager;
-import android.provider.CalendarContract;
 import android.provider.CalendarContract.Attendees;
 import android.provider.Settings;
 import android.text.TextUtils;
@@ -123,16 +121,9 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
     private static final String BUNDLE_KEY_AGENDA_STATE = "key_agenda_state";
     private Bundle mAgendaRestoreState;
     private Bundle mTaskRestoreState;
-    private boolean calendarObserverRegistered;
     private static final int HANDLER_KEY = 0;
-    private boolean taskReceiverRegistered;
-    private final Handler refreshHandler = new Handler(android.os.Looper.getMainLooper());
-    private final Runnable refreshEvents = this::dispatchEventsChanged;
-    private final BroadcastReceiver taskChangeReceiver = new BroadcastReceiver() {
-        @Override public void onReceive(Context context, Intent intent) {
-            if (mController != null) eventsChanged();
-        }
-    };
+    private final CalendarChangeObserver changeObserver =
+            new CalendarChangeObserver(this, this::dispatchEventsChanged);
     private static final int PERMISSIONS_REQUEST_WRITE_CALENDAR = 0;
     private static final int PERMISSIONS_REQUEST_POST_NOTIFICATIONS = 1;
 
@@ -142,22 +133,8 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
     int mOrientation;
     BroadcastReceiver mCalIntentReceiver;
     private CalendarController mController;
-    // Create an observer so that we can update the views whenever a
-    // Calendar event changes.
-    private final ContentObserver mObserver = new ContentObserver(new Handler()) {
-        @Override
-        public boolean deliverSelfNotifications() {
-            return true;
-        }
-
-        @Override
-        public void onChange(boolean selfChange) {
-            eventsChanged();
-        }
-    };
     private boolean mOnSaveInstanceStateCalled = false;
     private boolean mBackToPreviousView = false;
-    private ContentResolver mContentResolver;
     private int mPreviousView;
     private int mCurrentView;
     /** Number of weeks displayed by the month view */
@@ -400,7 +377,6 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
         SharedPreferences prefs = GeneralPreferences.Companion.getSharedPreferences(this);
         prefs.registerOnSharedPreferenceChangeListener(this);
 
-        mContentResolver = getContentResolver();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -641,12 +617,7 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
     @Override
     protected void onResume() {
         super.onResume();
-        if (!taskReceiverRegistered) {
-            ContextCompat.registerReceiver(this, taskChangeReceiver,
-                    new android.content.IntentFilter(com.android.calendar.tasks.TaskStore.ACTION_TASKS_CHANGED),
-                    ContextCompat.RECEIVER_NOT_EXPORTED);
-            taskReceiverRegistered = true;
-        }
+        changeObserver.startTasks();
 
         // Must register as the first activity because this activity can modify
         // the list of event handlers in it's handle method. This affects who
@@ -660,8 +631,7 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
         }
 
         if (Utils.isCalendarPermissionGranted(this, !isTaskView(mCurrentView))) {
-            mContentResolver.registerContentObserver(CalendarContract.Events.CONTENT_URI, true, mObserver);
-            calendarObserverRegistered = true;
+            changeObserver.startCalendar();
         }
         if (mUpdateOnResume) {
             initFragments(mController.getTime(), mController.getViewType(), null);
@@ -677,7 +647,7 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
         }
         mPaused = false;
 
-        if (calendarObserverRegistered && mViewEventId != -1 && mIntentEventStartMillis != -1 && mIntentEventEndMillis != -1) {
+        if (changeObserver.isCalendarRegistered() && mViewEventId != -1 && mIntentEventStartMillis != -1 && mIntentEventEndMillis != -1) {
             long currentMillis = System.currentTimeMillis();
             long selectedTime = -1;
             if (currentMillis > mIntentEventStartMillis && currentMillis < mIntentEventEndMillis) {
@@ -705,20 +675,10 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
     @Override
     protected void onPause() {
         super.onPause();
-        if (taskReceiverRegistered) {
-            unregisterReceiver(taskChangeReceiver);
-            taskReceiverRegistered = false;
-        }
-
         mController.deregisterEventHandler(HANDLER_KEY);
         mPaused = true;
-        refreshHandler.removeCallbacks(refreshEvents);
+        changeObserver.stop();
         mHomeTime.removeCallbacks(mHomeTimeUpdater);
-
-        if (calendarObserverRegistered) {
-            mContentResolver.unregisterContentObserver(mObserver);
-            calendarObserverRegistered = false;
-        }
         if (isFinishing()) {
             // Stop listening for changes that would require this to be refreshed
             SharedPreferences prefs = GeneralPreferences.Companion.getSharedPreferences(this);
@@ -765,6 +725,7 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        changeObserver.stop();
 
         SharedPreferences prefs = GeneralPreferences.Companion.getSharedPreferences(this);
         prefs.unregisterOnSharedPreferenceChangeListener(this);
@@ -1590,8 +1551,7 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
 
     @Override
     public void eventsChanged() {
-        refreshHandler.removeCallbacks(refreshEvents);
-        refreshHandler.postDelayed(refreshEvents, 32);
+        changeObserver.requestRefresh();
     }
 
     private void dispatchEventsChanged() {
