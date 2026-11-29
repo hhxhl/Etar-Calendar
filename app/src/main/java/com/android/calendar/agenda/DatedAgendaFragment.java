@@ -68,7 +68,7 @@ public final class DatedAgendaFragment extends Fragment implements CalendarContr
     private CalendarController controller;
     private Spinner filter;
     private ListView list;
-    private final DatedListUi.MinuteRefresh refreshStateSymbols = new DatedListUi.MinuteRefresh();
+    private final DatedListUi.StateRefresh refreshItemState = new DatedListUi.StateRefresh();
     private TextView status, searchRange;
     // Null means ordinary agenda; an empty string means search is waiting for a query.
     private String searchQuery;
@@ -302,17 +302,32 @@ public final class DatedAgendaFragment extends Fragment implements CalendarContr
 
     @Override public void onResume() {
         super.onResume();
-        refreshStateSymbols.start(list);
         active = true;
         ZoneId latestZone = ZoneId.of(Utils.getTimeZone(requireContext(), null));
         if (!latestZone.equals(zone)) zone = latestZone;
+        refreshItemState.start(list, this::nextStateRefresh);
         reloadCalendars();
         Anchor anchor = pendingAnchor != null ? pendingAnchor : currentAnchor();
         request(firstDay, lastDay, anchor, false);
     }
 
+    private long nextStateRefresh(long now) {
+        if (rows.isEmpty()) return Long.MAX_VALUE;
+        long next = ItemState.nextMidnight(zone, now);
+        for (Row row : rows) {
+            if (row.event != null && !row.event.allDay) {
+                next = Math.min(next, ItemState.nextTimedTransition(
+                        row.event.begin, row.event.end, false, false, now));
+            } else if (row.task != null) {
+                next = Math.min(next, ItemState.nextTaskTransition(
+                        row.task.due, row.task.allDay, row.task.done, now));
+            }
+        }
+        return next;
+    }
+
     @Override public void onPause() {
-        refreshStateSymbols.stop();
+        refreshItemState.stop();
         if (pendingAnchor == null) pendingAnchor = currentAnchor();
         active = false;
         main.removeCallbacks(reload);
@@ -321,7 +336,7 @@ public final class DatedAgendaFragment extends Fragment implements CalendarContr
     }
 
     @Override public void onDestroyView() {
-        refreshStateSymbols.stop();
+        refreshItemState.stop();
         active = false;
         main.removeCallbacksAndMessages(null);
         cancelQuery();
@@ -418,6 +433,7 @@ public final class DatedAgendaFragment extends Fragment implements CalendarContr
             binding = true;
             rows.clear();
             adapter.notifyDataSetChanged();
+            refreshItemState.reschedule();
             binding = false;
             hasLoaded = false;
             loadedFirstDay = loadedLastDay = null;
@@ -453,6 +469,7 @@ public final class DatedAgendaFragment extends Fragment implements CalendarContr
             rows.clear();
             rows.addAll(result);
             adapter.notifyDataSetChanged();
+            refreshItemState.reschedule();
             if (result.stream().noneMatch(Row::isItem)) {
                 status.setText(queryText == null ? R.string.agenda_no_events_in_range
                         : queryText.isEmpty() ? R.string.agenda_search_enter_query
@@ -550,6 +567,7 @@ public final class DatedAgendaFragment extends Fragment implements CalendarContr
             rows.add(new Row(anchor.day, null));
             rows.sort(Comparator.comparing(row -> row.day));
             adapter.notifyDataSetChanged();
+            refreshItemState.reschedule();
             for (int i = 0; i < rows.size(); i++) {
                 if (rows.get(i).day.equals(anchor.day)) { index = i; break; }
             }

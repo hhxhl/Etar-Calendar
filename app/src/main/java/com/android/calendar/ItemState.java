@@ -63,6 +63,18 @@ public enum ItemState {
         return end > now ? end : Long.MAX_VALUE;
     }
 
+    /** Date labels and all-day states change at calendar-local midnight, including DST days. */
+    public static long nextMidnight(ZoneId zone, long now) {
+        return Instant.ofEpochMilli(now).atZone(zone).toLocalDate().plusDays(1)
+                .atStartOfDay(zone).toInstant().toEpochMilli();
+    }
+
+    /** Undated, completed and date-only tasks require no timed transition. */
+    public static long nextTaskTransition(Long due, boolean allDay, boolean done, long now) {
+        return due == null || allDay ? Long.MAX_VALUE
+                : nextTimedTransition(due, due, true, done, now);
+    }
+
     public static ItemState forEvent(Context context, Event event, long now) {
         ZoneId zone = ZoneId.of(Utils.getTimeZone(context, null));
         TaskDisplayData data = event.getTaskData();

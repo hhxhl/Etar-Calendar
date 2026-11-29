@@ -35,7 +35,7 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
     private static final String PREF_SHOW_UNDATED = "tasks_show_undated";
     private Spinner filter;
     private ListView list;
-    private final DatedListUi.MinuteRefresh refreshItemState = new DatedListUi.MinuteRefresh();
+    private final DatedListUi.StateRefresh refreshItemState = new DatedListUi.StateRefresh();
     private TaskStore store;
     private final ArrayList<Row> rows = new ArrayList<>();
     private TaskAdapter adapter;
@@ -89,7 +89,7 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
 
     @Override public void onResume() {
         super.onResume();
-        refreshItemState.start(list);
+        refreshItemState.start(list, this::nextStateRefresh);
         loader.start();
         TaskAlarmReceiver.schedule(requireContext());
         if (firstResume) {
@@ -109,6 +109,18 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
     @Override public void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putAll(saveViewState());
+    }
+
+    private long nextStateRefresh(long now) {
+        if (rows.isEmpty()) return Long.MAX_VALUE;
+        long next = com.android.calendar.ItemState.nextMidnight(zone(), now);
+        for (Row row : rows) {
+            if (row.task != null) {
+                next = Math.min(next, com.android.calendar.ItemState.nextTaskTransition(
+                        row.task.due, row.task.allDay, row.task.done, now));
+            }
+        }
+        return next;
     }
 
     @Override public void onPause() {
@@ -169,6 +181,7 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
         rows.clear();
         rows.addAll(TaskListRows.build(items, LocalDate.now(zone()), showUndated, showCompleted));
         adapter.notifyDataSetChanged();
+        refreshItemState.reschedule();
         if(preservePosition && previousRow!=null) {
             int index=-1;
             for(int i=0;i<rows.size();i++){

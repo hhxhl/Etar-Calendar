@@ -54,4 +54,19 @@ public class ItemStateTest {
         assertNull(ItemState.fromSnapshot("unknown"));
     }
 
+    @org.junit.Test public void listTaskTransitionsSkipStaticItems() {
+        org.junit.Assert.assertEquals(Long.MAX_VALUE, ItemState.nextTaskTransition(null, false, false, 100));
+        org.junit.Assert.assertEquals(Long.MAX_VALUE, ItemState.nextTaskTransition(200L, true, false, 100));
+        org.junit.Assert.assertEquals(Long.MAX_VALUE, ItemState.nextTaskTransition(200L, false, true, 100));
+        org.junit.Assert.assertEquals(Long.MAX_VALUE, ItemState.nextTaskTransition(99L, false, false, 100));
+        org.junit.Assert.assertEquals(101L, ItemState.nextTaskTransition(100L, false, false, 100));
+        org.junit.Assert.assertEquals(201L, ItemState.nextTaskTransition(200L, false, false, 100));
+    }
+
+    @org.junit.Test public void midnightFollowsCalendarZoneAcrossDst() {
+        long now = java.time.Instant.parse("2026-03-08T05:00:00Z").toEpochMilli();
+        long expected = java.time.Instant.parse("2026-03-09T04:00:00Z").toEpochMilli();
+        org.junit.Assert.assertEquals(expected, ItemState.nextMidnight(java.time.ZoneId.of("America/New_York"), now));
+    }
+
 }

@@ -30,29 +30,36 @@ import ws.xsoh.etar.R;
 /** Common layout, scroll and date positioning for dated lists. */
 public final class DatedListUi {
     private DatedListUi() {}
-    /** Refresh visible time-dependent labels without issuing another database query. */
-    public static final class MinuteRefresh implements Runnable {
+    /** Rebinds visible time-dependent labels only at their next known transition. */
+    public static final class StateRefresh implements Runnable {
         private ListView list;
+        private java.util.function.LongUnaryOperator nextTransition;
 
-        public void start(ListView view) {
+        public void start(ListView view, java.util.function.LongUnaryOperator nextTransition) {
             stop();
             list = view;
-            schedule();
+            this.nextTransition = nextTransition;
+            reschedule();
         }
 
-        private void schedule() {
-            if (list != null) list.postDelayed(this, 60_000 - System.currentTimeMillis() % 60_000);
+        public void reschedule() {
+            if (list == null) return;
+            list.removeCallbacks(this);
+            long now = System.currentTimeMillis();
+            long next = nextTransition.applyAsLong(now);
+            if (next != Long.MAX_VALUE) list.postDelayed(this, Math.max(1L, next - now));
         }
 
         public void stop() {
             if (list != null) list.removeCallbacks(this);
             list = null;
+            nextTransition = null;
         }
 
         @Override public void run() {
             if (list == null) return;
             list.invalidateViews();
-            schedule();
+            reschedule();
         }
     }
 
