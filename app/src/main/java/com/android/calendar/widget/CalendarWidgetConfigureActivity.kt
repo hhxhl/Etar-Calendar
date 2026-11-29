@@ -34,7 +34,6 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.android.calendar.Utils
 import ws.xsoh.etar.R
 
 class CalendarWidgetConfigureActivity : AppCompatActivity() {
@@ -218,7 +217,7 @@ class CalendarWidgetConfigureActivity : AppCompatActivity() {
             when (provider) {
                 is CalendarAppWidgetProvider -> provider.refreshSettings(this, appWidgetManager, appWidgetId, contentChanged)
                 is BaseGridWidgetProvider -> provider.refreshSettings(this, appWidgetManager, appWidgetId, contentChanged)
-                else -> Utils.sendUpdateWidgetIntent(this)
+                else -> WidgetUpdates.sendUpdateWidgetIntent(this)
             }
         }
 

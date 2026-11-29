@@ -1,9 +1,10 @@
 package com.android.calendar.tasks;
 
+import com.android.calendar.widget.WidgetUpdates;
+
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
-import com.android.calendar.Utils;
 
 /** Publishes committed task changes to reminders, widgets, views and the sync adapter. */
 final class TaskChangeDispatcher {
@@ -15,7 +16,7 @@ final class TaskChangeDispatcher {
 
     void notifyChanged(boolean alarmsChanged) {
         if (alarmsChanged) TaskAlarmReceiver.schedule(context);
-        Utils.notifyWidgetDataChanged(context);
+        WidgetUpdates.notifyWidgetDataChanged(context);
         context.sendBroadcast(new Intent(TaskStore.ACTION_TASKS_CHANGED)
                 .setPackage(context.getPackageName()));
     }

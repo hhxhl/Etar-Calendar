@@ -256,7 +256,7 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
         String title = computeTitle(context, now);
 
         int firstDayOfWeek = Utils.getFirstDayOfWeekAsCalendar(context);
-        String[] dowLabels = Utils.getDayOfWeekLabels(firstDayOfWeek);
+        String[] dowLabels = WidgetUpdates.getDayOfWeekLabels(firstDayOfWeek);
 
         java.time.LocalDate today = java.time.Instant.ofEpochMilli(now)
                 .atZone(java.time.ZoneId.of(Utils.getTimeZone(context, null))).toLocalDate();

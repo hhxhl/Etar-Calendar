@@ -72,7 +72,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
 
     /**
      * Build the {@link PendingIntent} used to trigger an update of all calendar
-     * widgets. Uses {@link Utils#getWidgetScheduledUpdateAction(Context)} to
+     * widgets. Uses {@link WidgetUpdates#getWidgetScheduledUpdateAction(Context)} to
      * directly target all widgets instead of using
      * {@link AppWidgetManager#EXTRA_APPWIDGET_IDS}.
      *
@@ -83,7 +83,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
     }
 
     static PendingIntent getUpdateIntent(Context context, int widgetId) {
-        Intent intent = new Intent(Utils.getWidgetScheduledUpdateAction(context));
+        Intent intent = new Intent(WidgetUpdates.getWidgetScheduledUpdateAction(context));
         intent.setClass(context, CalendarAppWidgetService.CalendarFactory.class);
         intent.setDataAndType(CalendarContract.CONTENT_URI, Utils.APPWIDGET_DATA_TYPE);
         intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
@@ -141,7 +141,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
         final String action = intent.getAction();
         if (LOGD)
             Log.d(TAG, "AppWidgetProvider got the intent: " + intent);
-        if (Utils.getWidgetUpdateAction(context).equals(action)
+        if (WidgetUpdates.getWidgetUpdateAction(context).equals(action)
                 || Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
                 || Intent.ACTION_DATE_CHANGED.equals(action)
@@ -363,7 +363,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
     }
 
     private static PendingIntent getHeaderUpdateIntent(Context context) {
-        Intent intent = new Intent(Utils.getWidgetUpdateAction(context))
+        Intent intent = new Intent(WidgetUpdates.getWidgetUpdateAction(context))
                 .setClass(context, CalendarAppWidgetProvider.class);
         return PendingIntent.getBroadcast(context, 0, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

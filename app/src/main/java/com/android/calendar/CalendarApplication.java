@@ -16,6 +16,8 @@
 
 package com.android.calendar;
 
+import com.android.calendar.widget.WidgetUpdates;
+
 import android.app.Application;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
@@ -73,7 +75,7 @@ public class CalendarApplication extends Application {
         if (newNightMode != mCurrentNightMode || palette != mPaletteSignature) {
             mCurrentNightMode = newNightMode;
             mPaletteSignature = palette;
-            Utils.sendUpdateWidgetIntent(this);
+            WidgetUpdates.sendUpdateWidgetIntent(this);
         }
     }
 }

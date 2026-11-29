@@ -1,5 +1,7 @@
 package com.android.calendar.settings
 
+import com.android.calendar.widget.WidgetUpdates
+
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -7,7 +9,6 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.android.calendar.HolidayManager
 import com.android.calendar.LocalizationSettings
-import com.android.calendar.Utils
 import ws.xsoh.etar.R
 
 class LocalizationPreferences : PreferenceFragmentCompat() {
@@ -40,7 +41,7 @@ class LocalizationPreferences : PreferenceFragmentCompat() {
                 isChecked = initial
                 setOnPreferenceChangeListener { _, _ ->
                     android.os.Handler(android.os.Looper.getMainLooper()).post {
-                        Utils.sendUpdateWidgetIntent(context)
+                        WidgetUpdates.sendUpdateWidgetIntent(context)
                     }
                     true
                 }
@@ -68,7 +69,7 @@ class LocalizationPreferences : PreferenceFragmentCompat() {
             val result = runCatching(task)
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 busy = false
-                if (result.isSuccess) Utils.sendUpdateWidgetIntent(context)
+                if (result.isSuccess) WidgetUpdates.sendUpdateWidgetIntent(context)
                 Toast.makeText(context, if (result.isSuccess)
                     context.getString(R.string.localization_updated, result.getOrThrow())
                 else context.getString(R.string.localization_failed), Toast.LENGTH_LONG).show()

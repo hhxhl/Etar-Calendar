@@ -350,13 +350,13 @@ public class CalendarAppWidgetService extends RemoteViewsService {
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
             if (Intent.ACTION_PROVIDER_CHANGED.equals(action)) {
-                Utils.notifyWidgetDataChanged(context);
+                WidgetUpdates.notifyWidgetDataChanged(context);
                 return;
             }
-            if (!Utils.getWidgetScheduledUpdateAction(context).equals(action)) return;
+            if (!WidgetUpdates.getWidgetScheduledUpdateAction(context).equals(action)) return;
             AppWidgetManager manager = AppWidgetManager.getInstance(context);
             int[] active = manager.getAppWidgetIds(CalendarAppWidgetProvider.getComponentName(context));
-            int requested = Utils.getWidgetScheduledUpdateAction(context).equals(intent.getAction())
+            int requested = WidgetUpdates.getWidgetScheduledUpdateAction(context).equals(intent.getAction())
                     ? intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
                     : AppWidgetManager.INVALID_APPWIDGET_ID;
             for (int widgetId : active) {

@@ -17,6 +17,8 @@
 
 package com.android.calendar.settings
 
+import com.android.calendar.widget.WidgetUpdates
+
 import android.app.backup.BackupManager
 import android.content.ComponentName
 import android.content.Context
@@ -192,15 +194,15 @@ class GeneralPreferences : PreferenceFragmentCompat(),
 
         when (key) {
             com.android.calendar.tasks.TaskTimePresentation.KEY -> {
-                Utils.notifyWidgetDataChanged(a)
+                WidgetUpdates.notifyWidgetDataChanged(a)
             }
             KEY_THEME_PREF -> {
-                Utils.sendUpdateWidgetIntent(a)
+                WidgetUpdates.sendUpdateWidgetIntent(a)
                 a.recreate()
             }
             KEY_PURE_BLACK_NIGHT_MODE -> {
                 if (themePref.value == "system" && isSystemInDarkTheme(a) || themePref.value == "dark") {
-                    Utils.sendUpdateWidgetIntent(a)
+                    WidgetUpdates.sendUpdateWidgetIntent(a)
                     a.recreate()
                 }
             }
@@ -227,7 +229,7 @@ class GeneralPreferences : PreferenceFragmentCompat(),
             }
             hideDeclinedPref -> {
                 hideDeclinedPref.isChecked = newValue as Boolean
-                val intent = Intent(Utils.getWidgetScheduledUpdateAction(activity))
+                val intent = Intent(WidgetUpdates.getWidgetScheduledUpdateAction(activity))
                 intent.setDataAndType(CalendarContract.CONTENT_URI, Utils.APPWIDGET_DATA_TYPE)
                 requireActivity().sendBroadcast(intent)
                 return true

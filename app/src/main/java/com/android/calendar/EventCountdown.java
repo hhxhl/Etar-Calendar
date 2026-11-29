@@ -1,5 +1,7 @@
 package com.android.calendar;
 
+import com.android.calendar.widget.WidgetUpdates;
+
 import android.content.ContentProviderResult;
 import android.content.ContentUris;
 import android.content.Context;
@@ -42,7 +44,7 @@ public final class EventCountdown {
     }
 
     private static void refresh(Context context) {
-        Utils.notifyWidgetDataChanged(context);
+        WidgetUpdates.notifyWidgetDataChanged(context);
         context.getContentResolver().notifyChange(CalendarContract.Instances.CONTENT_URI, null, 0);
     }
 
