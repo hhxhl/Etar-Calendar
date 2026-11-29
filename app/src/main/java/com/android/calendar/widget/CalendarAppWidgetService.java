@@ -175,7 +175,7 @@ public class CalendarAppWidgetService extends RemoteViewsService {
 
         @Override
         public void onCreate() {
-            loadData();
+            // The host requests the initial data via onDataSetChanged().
         }
 
         @Override
