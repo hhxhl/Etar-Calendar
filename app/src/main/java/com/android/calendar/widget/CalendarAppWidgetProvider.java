@@ -20,7 +20,6 @@ import static android.provider.CalendarContract.EXTRA_EVENT_ALL_DAY;
 import static android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME;
 import static android.provider.CalendarContract.EXTRA_EVENT_END_TIME;
 
-import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
@@ -29,7 +28,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.provider.CalendarContract;
 import android.util.Log;
 import android.widget.RemoteViews;
 
@@ -83,12 +81,8 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
     }
 
     static PendingIntent getUpdateIntent(Context context, int widgetId) {
-        Intent intent = new Intent(WidgetUpdates.getWidgetScheduledUpdateAction(context));
-        intent.setClass(context, CalendarAppWidgetService.CalendarFactory.class);
-        intent.setDataAndType(CalendarContract.CONTENT_URI, Utils.APPWIDGET_DATA_TYPE);
-        intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
-        return PendingIntent.getBroadcast(context, widgetId == AppWidgetManager.INVALID_APPWIDGET_ID ? 0 : widgetId,
-                intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return WidgetRefreshScheduler.updateIntent(context, CalendarAppWidgetService.CalendarFactory.class,
+                WidgetUpdates.getWidgetScheduledUpdateAction(context), widgetId);
     }
 
     /**
@@ -165,10 +159,8 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
     @Override
     public void onDisabled(Context context) {
         // Unsubscribe from all AlarmManager updates
-        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        PendingIntent pendingUpdate = getUpdateIntent(context);
-        am.cancel(pendingUpdate);
-        am.cancel(getHeaderUpdateIntent(context));
+        WidgetRefreshScheduler.cancel(context, getUpdateIntent(context));
+        WidgetRefreshScheduler.cancel(context, getHeaderUpdateIntent(context));
         sHeaders.clear();
         sBackgrounds.clear();
         sGeometry.clear();
@@ -181,8 +173,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
     public void onDeleted(Context context, int[] appWidgetIds) {
         super.onDeleted(context, appWidgetIds);
         for (int appWidgetId : appWidgetIds) {
-            ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE))
-                    .cancel(getUpdateIntent(context, appWidgetId));
+            WidgetRefreshScheduler.cancel(context, getUpdateIntent(context, appWidgetId));
             WidgetUtils.INSTANCE.deleteWidgetCalendarIds(context, appWidgetId);
             sHeaders.remove(appWidgetId);
             sBackgrounds.remove(appWidgetId);
@@ -370,7 +361,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
     }
 
     private static void scheduleHeaderUpdate(Context context) {
-        WidgetHeaderUtils.scheduleMidnight(context, getHeaderUpdateIntent(context),
+        WidgetRefreshScheduler.scheduleMidnight(context, getHeaderUpdateIntent(context),
                 java.time.ZoneId.of(Utils.getTimeZone(context, null)));
     }
 

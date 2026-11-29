@@ -16,7 +16,6 @@
 
 package com.android.calendar.widget;
 
-import android.app.AlarmManager;
 import android.appwidget.AppWidgetManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -168,16 +167,10 @@ public class CalendarAppWidgetService extends RemoteViewsService {
         }
 
         private void scheduleNextUpdate(long triggerTime) {
-            if (mAppWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return;
-            boolean active = false;
-            for (int id : AppWidgetManager.getInstance(mContext)
-                    .getAppWidgetIds(CalendarAppWidgetProvider.getComponentName(mContext))) {
-                if (id == mAppWidgetId) { active = true; break; }
-            }
-            if (!active) return;
-            AlarmManager alarm = (AlarmManager) mContext.getSystemService(Context.ALARM_SERVICE);
-            alarm.set(AlarmManager.RTC, triggerTime,
-                    CalendarAppWidgetProvider.getUpdateIntent(mContext, mAppWidgetId));
+            if (!WidgetRefreshScheduler.isActive(mContext,
+                    CalendarAppWidgetProvider.getComponentName(mContext), mAppWidgetId)) return;
+            WidgetRefreshScheduler.schedule(mContext,
+                    CalendarAppWidgetProvider.getUpdateIntent(mContext, mAppWidgetId), triggerTime);
         }
 
         @Override

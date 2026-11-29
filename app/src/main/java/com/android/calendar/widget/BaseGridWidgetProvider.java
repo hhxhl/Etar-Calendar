@@ -15,7 +15,6 @@
  */
 package com.android.calendar.widget;
 
-import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
@@ -24,7 +23,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.provider.CalendarContract;
 import android.util.TypedValue;
 import android.widget.RemoteViews;
 
@@ -68,27 +66,14 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
     }
 
     private PendingIntent getUpdateIntent(Context context, int widgetId) {
-        Intent intent = new Intent(getScheduledUpdateAction());
-        intent.setClass(context, getClass());
-        intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
-        intent.setDataAndType(CalendarContract.CONTENT_URI, Utils.APPWIDGET_DATA_TYPE);
-        return PendingIntent.getBroadcast(context,
-                widgetId == AppWidgetManager.INVALID_APPWIDGET_ID ? 0 : widgetId, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return WidgetRefreshScheduler.updateIntent(context, getClass(), getScheduledUpdateAction(), widgetId);
     }
 
     void scheduleStateUpdate(Context context, int widgetId, long next) {
-        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return;
-        AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        boolean active = false;
-        for (int id : manager.getAppWidgetIds(getComponentName(context))) {
-            if (id == widgetId) { active = true; break; }
-        }
-        if (!active) return;
-        AlarmManager alarm = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (!WidgetRefreshScheduler.isActive(context, getComponentName(context), widgetId)) return;
         PendingIntent intent = getUpdateIntent(context, widgetId);
-        if (next == Long.MAX_VALUE) alarm.cancel(intent);
-        else alarm.set(AlarmManager.RTC, next, intent);
+        if (next == Long.MAX_VALUE) WidgetRefreshScheduler.cancel(context, intent);
+        else WidgetRefreshScheduler.schedule(context, intent, next);
     }
     protected abstract int getWidgetLayoutId();
     protected abstract Class<?> getServiceClass();
@@ -213,8 +198,7 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
     public void onDeleted(Context context, int[] appWidgetIds) {
         super.onDeleted(context, appWidgetIds);
         for (int appWidgetId : appWidgetIds) {
-            ((AlarmManager) context.getSystemService(Context.ALARM_SERVICE))
-                    .cancel(getUpdateIntent(context, appWidgetId));
+            WidgetRefreshScheduler.cancel(context, getUpdateIntent(context, appWidgetId));
             WidgetUtils.INSTANCE.deleteWidgetCalendarIds(context, appWidgetId);
             sHeaders.remove(appWidgetId);
             sBackgrounds.remove(appWidgetId);
@@ -230,13 +214,12 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onEnabled(Context context) {
-        WidgetHeaderUtils.scheduleMidnight(context, getUpdateIntent(context), java.time.ZoneId.of(Utils.getTimeZone(context, null)));
+        WidgetRefreshScheduler.scheduleMidnight(context, getUpdateIntent(context), java.time.ZoneId.of(Utils.getTimeZone(context, null)));
     }
 
     @Override
     public void onDisabled(Context context) {
-        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        am.cancel(getUpdateIntent(context));
+        WidgetRefreshScheduler.cancel(context, getUpdateIntent(context));
     }
 
     void refreshSettings(Context context, AppWidgetManager manager, int widgetId,
@@ -326,6 +309,6 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
             }
         }
 
-        WidgetHeaderUtils.scheduleMidnight(context, getUpdateIntent(context), java.time.ZoneId.of(Utils.getTimeZone(context, null)));
+        WidgetRefreshScheduler.scheduleMidnight(context, getUpdateIntent(context), java.time.ZoneId.of(Utils.getTimeZone(context, null)));
     }
 }

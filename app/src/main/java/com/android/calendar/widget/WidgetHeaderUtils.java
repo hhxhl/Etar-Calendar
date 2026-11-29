@@ -1,11 +1,8 @@
 package com.android.calendar.widget;
 
 import android.content.Context;
-import android.app.AlarmManager;
-import android.app.PendingIntent;
 import android.view.View;
 import android.widget.RemoteViews;
-import java.time.ZoneId;
 
 
 import com.android.calendar.LocalizationSettings;
@@ -20,12 +17,6 @@ import ws.xsoh.etar.R;
 /** Shared widget header presentation, independent of widget refresh scheduling. */
 final class WidgetHeaderUtils {
     private WidgetHeaderUtils() {}
-
-    static void scheduleMidnight(Context context, PendingIntent intent, ZoneId zone) {
-        long midnight = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
-        AlarmManager alarm = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        alarm.set(AlarmManager.RTC, midnight, intent);
-    }
 
     static void bindGridDate(Context context, RemoteViews views, int dayId, int labelId,
             LocalDate date, boolean today, boolean currentMonth) {
