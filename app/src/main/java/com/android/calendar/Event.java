@@ -119,12 +119,13 @@ public class Event implements Cloneable {
 
 
     public long id;
-    public long taskId; // zero for Android calendar events
-    public boolean taskCompleted, taskInProgress;
-    public boolean taskNoDeadline;
-    public boolean taskRange, taskDueAllDay;
-    public long taskDue;
-    public boolean taskCountdown;
+    private TaskDisplayData taskData;
+
+    public boolean isTask() { return taskData != null; }
+    public TaskDisplayData getTaskData() { return taskData; }
+    public void setTaskData(TaskDisplayData data) { taskData = data; }
+    public long getTaskId() { return taskData == null ? 0 : taskData.id; }
+
     public int color;
     public CharSequence title;
     public CharSequence location;
@@ -786,48 +787,14 @@ public class Event implements Cloneable {
 
     @Override
     public final Object clone() throws CloneNotSupportedException {
-        super.clone();
         Event e = new Event();
-
-        e.id = id;
-        e.taskId = taskId;
-        e.taskCompleted = taskCompleted;
-        e.taskInProgress = taskInProgress;
-        e.taskNoDeadline = taskNoDeadline;
-        e.taskRange = taskRange;
-        e.taskDueAllDay = taskDueAllDay;
-        e.taskDue = taskDue;
-        e.taskCountdown = taskCountdown;
-        e.title = title;
-        e.color = color;
-        e.location = location;
-        e.allDay = allDay;
-        e.startDay = startDay;
-        e.endDay = endDay;
-        e.startTime = startTime;
-        e.endTime = endTime;
-        e.startMillis = startMillis;
-        e.endMillis = endMillis;
-        e.hasAlarm = hasAlarm;
-        e.isRepeating = isRepeating;
-        e.status = status;
-        e.selfAttendeeStatus = selfAttendeeStatus;
-        e.organizer = organizer;
-        e.guestsCanModify = guestsCanModify;
-
+        copyTo(e);
         return e;
     }
 
     public final void copyTo(Event dest) {
         dest.id = id;
-        dest.taskId = taskId;
-        dest.taskCompleted = taskCompleted;
-        dest.taskInProgress = taskInProgress;
-        dest.taskNoDeadline = taskNoDeadline;
-        dest.taskRange = taskRange;
-        dest.taskDueAllDay = taskDueAllDay;
-        dest.taskDue = taskDue;
-        dest.taskCountdown = taskCountdown;
+        dest.taskData = taskData;
         dest.title = title;
         dest.color = color;
         dest.location = location;

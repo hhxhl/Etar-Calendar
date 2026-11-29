@@ -2,6 +2,7 @@ package com.android.calendar.tasks;
 
 import android.content.Context;
 import com.android.calendar.Event;
+import com.android.calendar.TaskDisplayData;
 import com.android.calendar.Utils;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -43,14 +44,9 @@ public final class TaskCalendarProjection {
         for (TaskStore.Task task : tasks) {
             if (listIds != null && !listIds.contains(Long.toString(task.listId))) continue;
             Event item = Event.newInstance();
-            item.taskId = task.id;
-            item.taskCompleted = task.done;
-            item.taskInProgress = task.inProgress;
-            item.taskNoDeadline = task.due == null;
             TaskTimePresentation times = TaskTimePresentation.of(task, mergeTimes);
-            item.taskRange = times.range;
-            item.taskDue = task.due == null ? 0 : task.due;
-            item.taskDueAllDay = task.allDay;
+            item.setTaskData(new TaskDisplayData(task.id, task.done, task.inProgress, task.due,
+                    times.range, task.allDay, task.due != null && task.countdown && !task.done));
             // Negative identity is reserved for tasks in the display model only.
             item.id = -task.id - 1;
             item.title = task.title;
@@ -58,7 +54,6 @@ public final class TaskCalendarProjection {
             item.hasAlarm = task.alarm;
             item.isRepeating = task.rule != null;
             item.color = TaskAppearance.displayColor(context, task);
-            item.taskCountdown = task.due != null && task.countdown && !task.done;
             ZoneId drawingZone = item.allDay ? ZoneOffset.UTC : zone;
             item.startMillis = TaskTimes.rangeStart(task);
             item.endMillis = TaskTimes.drawingEnd(task);

@@ -65,9 +65,9 @@ public enum ItemState {
 
     public static ItemState forEvent(Context context, Event event, long now) {
         ZoneId zone = ZoneId.of(Utils.getTimeZone(context, null));
-        return event.taskId > 0
-                ? task(event.taskCompleted, event.taskInProgress, event.taskNoDeadline ? null : event.taskDue,
-                        event.taskDueAllDay, zone, now)
+        TaskDisplayData data = event.getTaskData();
+        return data != null
+                ? task(data.completed, data.inProgress, data.due, data.dueAllDay, zone, now)
                 : event(event.startMillis, event.endMillis, event.allDay, zone, now);
     }
 }

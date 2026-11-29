@@ -1529,8 +1529,8 @@ public class DayView extends View implements View.OnCreateContextMenuListener,
                 long begin = selectedEvent.startMillis;
                 long end = selectedEvent.endMillis;
                 long id = selectedEvent.id;
-                if (selectedEvent.taskId > 0) {
-                    com.android.calendar.tasks.TaskCalendarUi.openTask(mContext, selectedEvent.taskId);
+                if (selectedEvent.isTask()) {
+                    com.android.calendar.tasks.TaskCalendarUi.openTask(mContext, selectedEvent.getTaskId());
                 } else {
                     mDeleteEventHelper.delete(begin, end, id, -1);
                 }

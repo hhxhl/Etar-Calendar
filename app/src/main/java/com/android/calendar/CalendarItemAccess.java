@@ -34,7 +34,7 @@ public final class CalendarItemAccess {
 
     public static int getEventAccessLevel(Context context, Event e) {
         if (e == null) return ACCESS_LEVEL_NONE;
-        if (e.taskId > 0) return ACCESS_LEVEL_EDIT;
+        if (e.isTask()) return ACCESS_LEVEL_EDIT;
         ContentResolver cr = context.getContentResolver();
 
         int accessLevel = Calendars.CAL_ACCESS_NONE;

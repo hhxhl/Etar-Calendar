@@ -77,8 +77,8 @@ public final class TaskCalendarUi {
     }
 
     public static void openItem(Context context, CalendarController controller, Event item) {
-        if (item.taskId > 0) {
-            openTask(context, item.taskId);
+        if (item.isTask()) {
+            openTask(context, item.getTaskId());
         } else {
             long type = CalendarItemAccess.canEdit(context, item)
                     ? EventType.EDIT_EVENT : EventType.VIEW_EVENT_DETAILS;

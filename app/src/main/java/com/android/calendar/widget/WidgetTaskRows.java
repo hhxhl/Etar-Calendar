@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.provider.CalendarContract.Attendees;
 import android.provider.CalendarContract.Instances;
 import com.android.calendar.Event;
+import com.android.calendar.TaskDisplayData;
 import com.android.calendar.ItemState;
 import com.android.calendar.Utils;
 import java.time.ZoneId;
@@ -126,14 +127,15 @@ final class WidgetTaskRows {
         TaskCalendarProjection.append(context, tasks, firstDay, lastDay,
                 WidgetUtils.getWidgetTaskListIds(context, widgetId), includeOverdue);
         for (Event task : tasks) {
+            TaskDisplayData data = task.getTaskData();
             Object[] row = new Object[columns.length];
-            row[projection.length] = task.taskCompleted ? 1 : 0;
-            row[projection.length + 1] = task.taskCountdown ? 1 : 0;
-            row[projection.length + 2] = task.taskNoDeadline ? 1 : 0;
-            row[projection.length + 3] = task.taskDue;
-            row[projection.length + 4] = task.taskDueAllDay ? 1 : 0;
-            row[projection.length + 5] = task.taskRange ? 1 : 0;
-            row[projection.length + 6] = task.taskInProgress ? 1 : 0;
+            row[projection.length] = data.completed ? 1 : 0;
+            row[projection.length + 1] = data.countdown ? 1 : 0;
+            row[projection.length + 2] = (data.due == null) ? 1 : 0;
+            row[projection.length + 3] = data.due == null ? 0L : data.due;
+            row[projection.length + 4] = data.dueAllDay ? 1 : 0;
+            row[projection.length + 5] = data.range ? 1 : 0;
+            row[projection.length + 6] = data.inProgress ? 1 : 0;
             for (int i = 0; i < projection.length; i++) {
                 String field = projection[i];
                 if (Instances.ALL_DAY.equals(field)) row[i] = task.allDay ? 1 : 0;
