@@ -171,7 +171,7 @@ public class MonthWeekEventsView extends SimpleWeekView {
     protected int mMonthBusyBitsBusyTimeColor;
     protected int mMonthBusyBitsConflictTimeColor;
     protected int mDaySeparatorInnerColor;
-    HashMap<Integer, Utils.DNAStrand> mDna = null;
+    HashMap<Integer, MonthBusyTimeLayout.DNAStrand> mDna = null;
     private int mClickedDayIndex = -1;
     private int mClickedDayColor;
     private boolean mAnimateToday;
@@ -229,7 +229,7 @@ public class MonthWeekEventsView extends SimpleWeekView {
 
             int top = mDaySeparatorInnerWidth + mDnaMargin + mDnaAllDayHeight + 1;
             int bottom = mHeight - mDnaMargin;
-            mDna = Utils.createDNAStrands(mFirstJulianDay, unsortedEvents, top, bottom,
+            mDna = MonthBusyTimeLayout.createDNAStrands(mFirstJulianDay, unsortedEvents, top, bottom,
                     mDnaMinSegmentHeight, mDayXs, getContext());
         }
     }
@@ -1584,7 +1584,7 @@ public class MonthWeekEventsView extends SimpleWeekView {
     protected void drawDNA(Canvas canvas) {
         // Draw event and conflict times
         if (mDna != null) {
-            for (Utils.DNAStrand strand : mDna.values()) {
+            for (MonthBusyTimeLayout.DNAStrand strand : mDna.values()) {
                 if (strand.color == mConflictColor || strand.points == null
                         || strand.points.length == 0) {
                     continue;
@@ -1593,7 +1593,7 @@ public class MonthWeekEventsView extends SimpleWeekView {
                 canvas.drawLines(strand.points, mDNATimePaint);
             }
             // Draw black last to make sure it's on top
-            Utils.DNAStrand strand = mDna.get(mConflictColor);
+            MonthBusyTimeLayout.DNAStrand strand = mDna.get(mConflictColor);
             if (strand != null && strand.points != null && strand.points.length != 0) {
                 mDNATimePaint.setColor(strand.color);
                 canvas.drawLines(strand.points, mDNATimePaint);

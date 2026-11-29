@@ -67,7 +67,7 @@ public class LocationLinkTest {
     @Test
     public void geoQueryEscapesReservedCharacters() {
         String location = "Café & Hall #2\nA+B";
-        Spannable text = Utils.extendedLinkify(location, true);
+        Spannable text = LocationLinks.extendedLinkify(location, true);
         URLSpan link = assertSingleLink(text);
         assertEquals("geo:0,0?q=Caf%C3%A9%20%26%20Hall%20%232%20A%2BB", link.getURL());
     }
@@ -82,13 +82,13 @@ public class LocationLinkTest {
     @Test
     public void existingWebAndEmailLinksArePreserved() {
         assertEquals("https://example.org",
-                assertSingleLink(Utils.extendedLinkify("https://example.org", true)).getURL());
+                assertSingleLink(LocationLinks.extendedLinkify("https://example.org", true)).getURL());
         assertEquals("mailto:person@example.org",
-                assertSingleLink(Utils.extendedLinkify("person@example.org", true)).getURL());
+                assertSingleLink(LocationLinks.extendedLinkify("person@example.org", true)).getURL());
     }
 
     private static void assertGeoLink(String location, String query) {
-        Spannable text = Utils.extendedLinkify(location, true);
+        Spannable text = LocationLinks.extendedLinkify(location, true);
         assertEquals(location, text.toString());
         URLSpan link = assertSingleLink(text);
         assertEquals("geo:0,0?q=" + Uri.encode(query), link.getURL());
@@ -103,7 +103,7 @@ public class LocationLinkTest {
     }
 
     private static void assertNoLinks(String location, boolean fallback) {
-        Spannable text = Utils.extendedLinkify(location, fallback);
+        Spannable text = LocationLinks.extendedLinkify(location, fallback);
         assertEquals(0, text.getSpans(0, text.length(), URLSpan.class).length);
     }
 }

@@ -48,6 +48,7 @@ import androidx.core.content.ContextCompat;
 import com.android.calendar.theme.DynamicThemeKt;
 import com.android.calendar.EventInfoActivity;
 import com.android.calendar.Utils;
+import com.android.calendar.LocationLinks;
 import com.android.calendar.alerts.AlertService.NotificationWrapper;
 
 import java.util.ArrayList;
@@ -602,7 +603,7 @@ public class AlertReceiver extends BroadcastReceiver {
         if (locationCursor != null && locationCursor.moveToFirst()) {
             String location = locationCursor.getString(0); // Only one item in this cursor.
             if (location != null && !location.isEmpty()) {
-                Spannable text = Utils.extendedLinkify(location, true);
+                Spannable text = LocationLinks.extendedLinkify(location, true);
                 // The linkify method should have found at least one link, at the very least.
                 // If no smart links were found, it should have set the whole string as a geo link.
                 urlSpans = text.getSpans(0, text.length(), URLSpan.class);
