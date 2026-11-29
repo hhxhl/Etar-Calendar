@@ -9,6 +9,11 @@ on:
         required: true
         default: 'master-hhxhl'
         type: string
+      run_unit_tests:
+        description: 'Run core JVM regression tests before building'
+        required: false
+        default: true
+        type: boolean
       upload_name:
         description: 'Artifact name'
         required: false
@@ -45,6 +50,30 @@ jobs:
 
       - name: Validate Gradle Wrapper
         uses: gradle/actions/wrapper-validation@v6
+
+      - name: Run core JVM regression tests
+        if: inputs.run_unit_tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest --stacktrace \
+            --tests 'com.android.calendar.CalendarItemAccessTest' \
+            --tests 'com.android.calendar.DatedListRowsTest' \
+            --tests 'com.android.calendar.DayEventTextTest' \
+            --tests 'com.android.calendar.EventCountdownTest' \
+            --tests 'com.android.calendar.EventLayoutTest' \
+            --tests 'com.android.calendar.EventSelectionNavigationTest' \
+            --tests 'com.android.calendar.ItemStateTest' \
+            --tests 'com.android.calendar.TimedEventIndexTest' \
+            --tests 'com.android.calendar.TodayIndicatorTest' \
+            --tests 'com.android.calendar.month.MonthEventFormatTest' \
+            --tests 'com.android.calendar.tasks.TaskListRowsTest' \
+            --tests 'com.android.calendar.tasks.TaskRecurrenceEditTest' \
+            --tests 'com.android.calendar.tasks.TaskRecurrenceTest' \
+            --tests 'com.android.calendar.tasks.TaskTimePresentationTest' \
+            --tests 'com.android.calendar.tasks.TaskTimesTest' \
+            --tests 'com.android.calendar.widget.GridWidgetRowsTest'
 
       - name: Restore release keystore
         env:
