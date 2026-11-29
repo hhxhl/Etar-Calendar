@@ -17,14 +17,13 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/white"
+    android:background="@drawable/widget_surface"
     android:orientation="vertical">
 
     <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/colorPrimary"
         android:gravity="center"
         android:minHeight="40dip"
         android:orientation="horizontal"
@@ -35,7 +34,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="February 2026"
-            android:textColor="@android:color/white"
+            android:textColor="@color/widget_live_text"
             android:textSize="16sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -50,25 +49,25 @@
 
         <TextView android:layout_width="0dip" android:layout_height="wrap_content"
             android:layout_weight="1" android:gravity="center" android:textSize="11sp"
-            android:textColor="@color/month_day_names_color" android:text="SU" />
+            android:textColor="@color/widget_live_secondary" android:text="SU" />
         <TextView android:layout_width="0dip" android:layout_height="wrap_content"
             android:layout_weight="1" android:gravity="center" android:textSize="11sp"
-            android:textColor="@color/month_day_names_color" android:text="MO" />
+            android:textColor="@color/widget_live_secondary" android:text="MO" />
         <TextView android:layout_width="0dip" android:layout_height="wrap_content"
             android:layout_weight="1" android:gravity="center" android:textSize="11sp"
-            android:textColor="@color/month_day_names_color" android:text="TU" />
+            android:textColor="@color/widget_live_secondary" android:text="TU" />
         <TextView android:layout_width="0dip" android:layout_height="wrap_content"
             android:layout_weight="1" android:gravity="center" android:textSize="11sp"
-            android:textColor="@color/month_day_names_color" android:text="WE" />
+            android:textColor="@color/widget_live_secondary" android:text="WE" />
         <TextView android:layout_width="0dip" android:layout_height="wrap_content"
             android:layout_weight="1" android:gravity="center" android:textSize="11sp"
-            android:textColor="@color/month_day_names_color" android:text="TH" />
+            android:textColor="@color/widget_live_secondary" android:text="TH" />
         <TextView android:layout_width="0dip" android:layout_height="wrap_content"
             android:layout_weight="1" android:gravity="center" android:textSize="11sp"
-            android:textColor="@color/month_day_names_color" android:text="FR" />
+            android:textColor="@color/widget_live_secondary" android:text="FR" />
         <TextView android:layout_width="0dip" android:layout_height="wrap_content"
             android:layout_weight="1" android:gravity="center" android:textSize="11sp"
-            android:textColor="@color/month_day_names_color" android:text="SA" />
+            android:textColor="@color/widget_live_secondary" android:text="SA" />
     </LinearLayout>
 
     <!-- Week 1 -->
@@ -83,48 +82,48 @@
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="1" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="1" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 2 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="2" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="2" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 3 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="3" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="3" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 4 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="4" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="4" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 5 with event -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
@@ -134,46 +133,46 @@
                 android:paddingTop="1dip" android:paddingBottom="1dip">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:gravity="center" android:textSize="11sp"
-                    android:text="5" android:textColor="@color/month_day_number" />
+                    android:text="5" android:textColor="@color/widget_live_text" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="11dip"
                     android:layout_marginTop="1dip" android:orientation="horizontal">
                     <TextView android:layout_width="3dip" android:layout_height="match_parent"
-                        android:background="@color/colorAccent" />
+                        android:background="@color/widget_live_accent" />
                     <TextView android:layout_width="match_parent" android:layout_height="match_parent"
                         android:textSize="8sp" android:text="Gym" android:maxLines="1"
                         android:ellipsize="end" android:gravity="center_vertical"
-                        android:textColor="@color/month_day_number"
+                        android:textColor="@color/widget_live_text"
                         android:paddingStart="2dip" android:paddingEnd="1dip" />
                 </LinearLayout>
             </LinearLayout>
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 6 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="6" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="6" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 7 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="7" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="7" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
     </LinearLayout>
 
@@ -189,48 +188,48 @@
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="8" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="8" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 9 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="9" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="9" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 10 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="10" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="10" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 11 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="11" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="11" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 12 with two events -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
@@ -240,7 +239,7 @@
                 android:paddingTop="1dip" android:paddingBottom="1dip">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:gravity="center" android:textSize="11sp"
-                    android:text="12" android:textColor="@color/month_day_number" />
+                    android:text="12" android:textColor="@color/widget_live_text" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="11dip"
                     android:layout_marginTop="1dip" android:orientation="horizontal">
                     <TextView android:layout_width="3dip" android:layout_height="match_parent"
@@ -248,7 +247,7 @@
                     <TextView android:layout_width="match_parent" android:layout_height="match_parent"
                         android:textSize="8sp" android:text="Meeting" android:maxLines="1"
                         android:ellipsize="end" android:gravity="center_vertical"
-                        android:textColor="@color/month_day_number"
+                        android:textColor="@color/widget_live_text"
                         android:paddingStart="2dip" android:paddingEnd="1dip" />
                 </LinearLayout>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="11dip"
@@ -258,38 +257,38 @@
                     <TextView android:layout_width="match_parent" android:layout_height="match_parent"
                         android:textSize="8sp" android:text="Lunch" android:maxLines="1"
                         android:ellipsize="end" android:gravity="center_vertical"
-                        android:textColor="@color/month_day_number"
+                        android:textColor="@color/widget_live_text"
                         android:paddingStart="2dip" android:paddingEnd="1dip" />
                 </LinearLayout>
             </LinearLayout>
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 13 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="13" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="13" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 14 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="14" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="14" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
     </LinearLayout>
 
@@ -305,48 +304,48 @@
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="15" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="15" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 16 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="16" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="16" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 17 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="17" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="17" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 18 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="18" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="18" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 19: today -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
@@ -360,34 +359,34 @@
                     android:textColor="@android:color/white"
                     android:background="@drawable/month_widget_today_circle" />
             </LinearLayout>
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 20 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="20" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="20" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 21 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="21" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="21" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
     </LinearLayout>
 
@@ -403,12 +402,12 @@
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="22" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="22" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 23 with event -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
@@ -418,7 +417,7 @@
                 android:paddingTop="1dip" android:paddingBottom="1dip">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:gravity="center" android:textSize="11sp"
-                    android:text="23" android:textColor="@color/month_day_number" />
+                    android:text="23" android:textColor="@color/widget_live_text" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="11dip"
                     android:layout_marginTop="1dip" android:orientation="horizontal">
                     <TextView android:layout_width="3dip" android:layout_height="match_parent"
@@ -426,74 +425,74 @@
                     <TextView android:layout_width="match_parent" android:layout_height="match_parent"
                         android:textSize="8sp" android:text="Dentist" android:maxLines="1"
                         android:ellipsize="end" android:gravity="center_vertical"
-                        android:textColor="@color/month_day_number"
+                        android:textColor="@color/widget_live_text"
                         android:paddingStart="2dip" android:paddingEnd="1dip" />
                 </LinearLayout>
             </LinearLayout>
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 24 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="24" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="24" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 25 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="25" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="25" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 26 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="26" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="26" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 27 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="27" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="27" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
         <!-- Day 28 -->
         <FrameLayout android:layout_width="0dip" android:layout_height="match_parent"
             android:layout_weight="1">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal" android:gravity="center"
-                android:textSize="11sp" android:text="28" android:textColor="@color/month_day_number"
+                android:textSize="11sp" android:text="28" android:textColor="@color/widget_live_text"
                 android:paddingTop="1dip" />
-            <TextView android:layout_width="1dip" android:layout_height="match_parent"
-                android:layout_gravity="end" android:background="@color/month_grid_lines" />
-            <TextView android:layout_width="match_parent" android:layout_height="1dip"
-                android:layout_gravity="bottom" android:background="@color/month_grid_lines" />
+            <TextView android:layout_width="@dimen/widget_divider_width" android:layout_height="match_parent"
+                android:layout_gravity="end" android:background="@color/widget_live_grid" />
+            <TextView android:layout_width="match_parent" android:layout_height="@dimen/widget_divider_width"
+                android:layout_gravity="bottom" android:background="@color/widget_live_grid" />
         </FrameLayout>
     </LinearLayout>
 
