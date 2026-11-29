@@ -58,6 +58,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
     // the host layout before relying on partial updates.
     private static final Map<Integer, List<?>> sHeaders = new HashMap<>();
     private static final Map<Integer, List<?>> sBackgrounds = new HashMap<>();
+    private static final Map<Integer, List<?>> sGeometry = new HashMap<>();
 
     // TODO Move these to Calendar.java
     static final String EXTRA_EVENT_IDS = "com.android.calendar.EXTRA_EVENT_IDS";
@@ -171,6 +172,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
         am.cancel(getHeaderUpdateIntent(context));
         sHeaders.clear();
         sBackgrounds.clear();
+        sGeometry.clear();
     }
 
     /**
@@ -185,6 +187,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
             WidgetUtils.INSTANCE.deleteWidgetCalendarIds(context, appWidgetId);
             sHeaders.remove(appWidgetId);
             sBackgrounds.remove(appWidgetId);
+            sGeometry.remove(appWidgetId);
         }
     }
 
@@ -231,7 +234,8 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
         for (int appWidgetId : appWidgetIds) {
             if (LOGD) Log.d(TAG, "Building widget update...");
             boolean full = forceFull || !sHeaders.containsKey(appWidgetId)
-                    || !sBackgrounds.containsKey(appWidgetId);
+                    || !sBackgrounds.containsKey(appWidgetId)
+                    || !sGeometry.containsKey(appWidgetId);
             // Calendar header
             Time time = new Time(Utils.getTimeZone(context, null));
             time.set(System.currentTimeMillis());
@@ -263,11 +267,28 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
                     liveTheme ? 0 : festivalColor);
             List<?> backgroundKey = Arrays.asList(theme,
                     WidgetUtils.getBackgroundOpacity(context, appWidgetId));
+            android.os.Bundle options = appWidgetManager.getAppWidgetOptions(appWidgetId);
+            boolean landscape = context.getResources().getConfiguration().orientation
+                    == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            int width = options.getInt(landscape ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
+                    : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
+            int height = options.getInt(landscape ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT
+                    : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+            float density = context.getResources().getDisplayMetrics().density;
+            // Preserve the existing compact-square policy. Inset the outer area,
+            // rather than changing the measured height of the background/content.
+            boolean compactSquare = width > 0 && width <= 200 && height >= width
+                    && height <= width * 1.4f;
+            int edge = compactSquare ? Math.min(width, height) : 0;
+            int horizontalPadding = compactSquare ? Math.round((width - edge) * density / 2f) : 0;
+            int verticalPadding = compactSquare ? Math.round((height - edge) * density / 2f) : 0;
+            List<?> geometryKey = Arrays.asList(width, height, horizontalPadding, verticalPadding);
+            boolean geometryChanged = full || !geometryKey.equals(sGeometry.get(appWidgetId));
             boolean headerChanged = full || !headerKey.equals(sHeaders.get(appWidgetId));
             boolean backgroundChanged = full || !backgroundKey.equals(sBackgrounds.get(appWidgetId));
 
             // Normal event changes must not reapply the widget shell or its background.
-            if (!headerChanged && !backgroundChanged) {
+            if (!headerChanged && !backgroundChanged && !geometryChanged) {
                 if (refreshContent) appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.events_list);
                 continue;
             }
@@ -323,22 +344,11 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
             if (backgroundChanged) {
                 WidgetUtils.applyWidgetBackground(context, views, R.id.widget_background, appWidgetId);
             }
+            if (geometryChanged) {
+                views.setViewPadding(R.id.widget_area, horizontalPadding, verticalPadding,
+                        horizontalPadding, verticalPadding);
+            }
             if (full) {
-                android.os.Bundle options = appWidgetManager.getAppWidgetOptions(appWidgetId);
-                boolean landscape = context.getResources().getConfiguration().orientation
-                        == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-                int width = options.getInt(landscape ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
-                        : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
-                int height = options.getInt(landscape ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT
-                        : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
-                // Keep the visible surface square for compact, near-square launcher cells.
-                // Deliberately taller or wider layouts keep their available space.
-                boolean compactSquare = width > 0 && width <= 200 && height >= width
-                        && height <= width * 1.4f;
-                views.setViewLayoutHeight(R.id.widget_background, compactSquare ? width : -1,
-                        android.util.TypedValue.COMPLEX_UNIT_DIP);
-
-
                 Intent updateIntent = new Intent(context, CalendarAppWidgetService.class);
                 updateIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
                 if (changedEventIds != null) {
@@ -355,7 +365,9 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
             }
             sHeaders.put(appWidgetId, headerKey);
             sBackgrounds.put(appWidgetId, backgroundKey);
-            if (full || refreshContent) appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.events_list);
+            sGeometry.put(appWidgetId, geometryKey);
+            if (full || geometryChanged || refreshContent)
+                appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetId, R.id.events_list);
         }
         scheduleHeaderUpdate(context);
     }
@@ -363,7 +375,8 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager,
             int appWidgetId, android.os.Bundle newOptions) {
-        performUpdate(context, manager, new int[]{appWidgetId}, null, true);
+        // Repeated launcher option broadcasts must not rebuild the adapter.
+        performUpdate(context, manager, new int[]{appWidgetId}, null, false, false);
     }
 
     private static PendingIntent getHeaderUpdateIntent(Context context) {

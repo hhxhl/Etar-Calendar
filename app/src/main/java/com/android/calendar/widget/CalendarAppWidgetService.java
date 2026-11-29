@@ -24,6 +24,8 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.graphics.Paint;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.CalendarContract.Events;
 import android.provider.CalendarContract.Instances;
 import android.text.format.DateUtils;
@@ -42,6 +44,7 @@ import com.android.calendar.calendarcommon2.Time;
 import ws.xsoh.etar.R;
 
 public class CalendarAppWidgetService extends RemoteViewsService {
+    public static final String ACTION_WIDGET_DATA_CHANGED = "com.android.calendar.WIDGET_DATA_CHANGED";
     static final int EVENT_MIN_COUNT = 20;
     static final int EVENT_MAX_COUNT = 100;
     static final String[] EVENT_PROJECTION = new String[] {
@@ -86,6 +89,11 @@ public class CalendarAppWidgetService extends RemoteViewsService {
 
     public static class CalendarFactory extends BroadcastReceiver implements
             RemoteViewsService.RemoteViewsFactory {
+        // Manifest receiver callbacks run on the main thread. A bounded window
+        // merges bursts without indefinitely delaying a long DAVx5 sync.
+        private static final long DATA_REFRESH_WINDOW_MS = 500;
+        private static boolean sDataRefreshPending;
+
         private volatile CalendarAppWidgetModel mModel;
         private Context mContext;
         private int mAppWidgetId;
@@ -348,11 +356,24 @@ public class CalendarAppWidgetService extends RemoteViewsService {
         /** All refreshes use the widget's own factory and source selection. */
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (Intent.ACTION_PROVIDER_CHANGED.equals(intent.getAction())) {
-                // CalendarProvider changes and TaskStore changes use the same content-only path.
-                Utils.notifyWidgetDataChanged(context);
+            String action = intent.getAction();
+            if (Intent.ACTION_PROVIDER_CHANGED.equals(action) || ACTION_WIDGET_DATA_CHANGED.equals(action)) {
+                if (sDataRefreshPending) return;
+                sDataRefreshPending = true;
+                Context appContext = context.getApplicationContext();
+                // Keep the process alive while handling a cold-start provider broadcast.
+                PendingResult pending = goAsync();
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                    sDataRefreshPending = false;
+                    try {
+                        Utils.refreshWidgetCollections(appContext);
+                    } finally {
+                        if (pending != null) pending.finish();
+                    }
+                }, DATA_REFRESH_WINDOW_MS);
                 return;
             }
+            if (!Utils.getWidgetScheduledUpdateAction(context).equals(action)) return;
             AppWidgetManager manager = AppWidgetManager.getInstance(context);
             int[] active = manager.getAppWidgetIds(CalendarAppWidgetProvider.getComponentName(context));
             int requested = Utils.getWidgetScheduledUpdateAction(context).equals(intent.getAction())

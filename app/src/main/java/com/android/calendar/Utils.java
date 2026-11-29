@@ -64,6 +64,7 @@ import com.android.calendar.CalendarEventModel.ReminderEntry;
 import com.android.calendar.CalendarUtils.TimeZoneUtils;
 import com.android.calendar.settings.GeneralPreferences;
 import com.android.calendar.widget.CalendarAppWidgetProvider;
+import com.android.calendar.widget.CalendarAppWidgetService;
 import com.android.calendar.widget.MonthAppWidgetProvider;
 import com.android.calendar.widget.WeekAppWidgetProvider;
 import com.android.calendar.calendarcommon2.Time;
@@ -293,8 +294,15 @@ public class Utils {
         return "com.android.calendar.APPWIDGET_SCHEDULED_UPDATE";
     }
 
-    /** Refresh collection content without replacing the host widget layout or adapter. */
+    /** Request a coalesced data-only refresh, including local task and countdown changes. */
     public static void notifyWidgetDataChanged(Context context) {
+        if (!CalendarAppWidgetProvider.isWidgetSupported(context)) return;
+        context.sendBroadcast(new Intent(CalendarAppWidgetService.ACTION_WIDGET_DATA_CHANGED)
+                .setClass(context, CalendarAppWidgetService.CalendarFactory.class));
+    }
+
+    /** Dispatch the merged refresh without replacing the host layout or adapter. */
+    public static void refreshWidgetCollections(Context context) {
         if (!CalendarAppWidgetProvider.isWidgetSupported(context)) return;
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         if (manager == null) return;
