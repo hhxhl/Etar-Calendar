@@ -7,4 +7,13 @@
     <string name="ics_import_action">Import</string>
     <string name="ics_import_result">Imported: %1$d\nDuplicates skipped: %2$d\nFailed or not attempted: %3$d</string>
     <string name="ics_import_unsupported">Import cancelled: %1$d events have invalid or unsupported data. No events were written.</string>
+    <string name="ics_import_choose_list">Choose task list</string>
+    <string name="ics_import_no_list">No writable task list. Add a list in Settings first.</string>
+    <string name="ics_import_no_local_list">These tasks require a writable offline list. Add one in Settings first.</string>
+    <string name="ics_import_invalid_items">Import cancelled: %1$d items contain invalid or unsupported data. No items were written.</string>
+    <string name="ics_import_confirm_tasks">Import %1$d tasks into %2$s? Existing UIDs will be skipped.</string>
+    <string name="ics_import_event_result">Events\nImported: %1$d\nDuplicates skipped: %2$d\nFailed or not attempted: %3$d</string>
+    <string name="ics_import_task_result">Tasks\nImported: %1$d\nDuplicates skipped: %2$d\nFailed or not attempted: %3$d</string>
+    <string name="ics_import_no_remote_list">These recurrence rules require a writable synced task list.</string>
+    <string name="ics_import_no_compatible_list">No single task list can safely preserve all recurrence rules and reminders in this file.</string>
 </resources>

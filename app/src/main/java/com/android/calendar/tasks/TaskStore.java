@@ -314,6 +314,96 @@ public final class TaskStore {
     public Task find(long id) {
         try(Cursor c=getReadableDatabase().rawQuery(SELECT+" AND t._id=?",new String[]{Long.toString(id)})) {return c.moveToFirst()?read(c):null;}
     }
+    /** Shared editable fields for ordinary edits and import; completion is handled separately. */
+    private static ContentValues taskValues(Task t) {
+        ContentValues v = new ContentValues();
+        v.put("list_id", t.listId);
+        v.put("title", t.title.trim());
+        v.put("description", t.notes);
+        if (t.color == 0) v.putNull("task_color"); else v.put("task_color", t.color);
+        v.put("url", t.url == null ? "" : t.url);
+        v.put("show_countdown", t.due != null && t.countdown ? 1 : 0);
+        v.put("due", t.due);
+        v.put("dtstart", t.start);
+        if (t.due != null || t.start == null) v.putNull("duration");
+        v.put("recurrence_anchor", t.anchor);
+        v.put("alarm_at", t.alarmTime());
+        v.put("repeat_minute", t.repeatMinute);
+        v.put("is_allday", t.allDay ? 1 : 0);
+        v.put("tz", t.tz);
+        v.put("priority", t.priority);
+        v.put("rrule", t.rule);
+        return v;
+    }
+
+    /** Import new identities without running the edit/completion transition logic. */
+    public com.android.calendar.icalendar.IcalImporter.Result importTasks(long listId,
+            List<TaskIcalReader.Parsed> parsed) {
+        com.android.calendar.icalendar.IcalImporter.Result result =
+                new com.android.calendar.icalendar.IcalImporter.Result();
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            TaskList list = findList(listId);
+            if (list == null || !list.isWritable()) throw new IllegalStateException("List is not writable");
+            java.util.Set<String> uids = new java.util.HashSet<>();
+            try (Cursor cursor = db.query("tasks", new String[]{"_uid"}, "list_id=?",
+                    new String[]{Long.toString(listId)}, null, null, null)) {
+                while (cursor.moveToNext()) uids.add(cursor.getString(0));
+            }
+            long now = System.currentTimeMillis();
+            for (TaskIcalReader.Parsed item : parsed) {
+                if ((item.getLocalOnly() && !list.isLocal()) || (item.getRemoteOnly() && list.isLocal()))
+                    throw new IllegalArgumentException("Task recurrence or alarm is incompatible with target list");
+                TaskIcalWriter.Entry entry = item.getEntry();
+                if (!uids.add(entry.getUid())) { result.duplicates++; continue; }
+                Task t = new Task();
+                t.listId = listId;
+                t.local = list.isLocal();
+                t.title = entry.getTitle();
+                t.notes = entry.getNotes();
+                t.url = entry.getUrl();
+                t.start = entry.getStart();
+                t.due = entry.getDue();
+                t.allDay = entry.getAllDay();
+                t.tz = entry.getTimezone();
+                t.priority = entry.getPriority();
+                t.rule = entry.getRule();
+                t.color = entry.getColor() == null ? 0 : entry.getColor();
+                t.countdown = entry.getCountdown();
+                t.alarmAbsolute = entry.getAlarmAbsolute();
+                t.alarm = t.alarmAbsolute != null || entry.getAlarmMinutes() != null;
+                t.alarmMode = t.alarmAbsolute != null ? Task.ALARM_ABSOLUTE
+                        : Integer.valueOf(2).equals(entry.getAlarmRelated()) ? Task.ALARM_START : Task.ALARM_DUE;
+                t.alarmOffset = entry.getAlarmMinutes() == null ? 0 : entry.getAlarmMinutes();
+                if (t.alarm && t.alarmTime() == null) throw new IllegalArgumentException("Invalid alarm");
+                t.anchor = entry.getAnchor() != null ? entry.getAnchor() : t.displayTime();
+                t.repeatMinute = entry.getRepeatMinute();
+                ContentValues values = taskValues(t);
+                // Preserve imported text exactly; edit-only title trimming must not change a backup.
+                values.put("title", entry.getTitle());
+                values.put("_uid", entry.getUid());
+                values.put("_dirty", list.isLocal() ? 0 : 1);
+                values.put("status", entry.getStatus());
+                values.put("completed", entry.getCompleted());
+                values.put("percent_complete", entry.getPercent());
+                values.put("created", entry.getCreated() == null ? now : entry.getCreated());
+                values.put("last_modified", entry.getModified() == null ? now : entry.getModified());
+                t.id = db.insertOrThrow("tasks", null, values);
+                if (t.alarm) writeAlarm(db, t);
+                result.inserted++;
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        if (result.inserted > 0) {
+            notifyChanged();
+            requestTaskSync(listId);
+        }
+        return result;
+    }
+
     public long save(Task t) {
         return save(t, t.done);
     }
@@ -339,23 +429,7 @@ public final class TaskStore {
             resetNotification = old == null || !Objects.equals(old.due, t.due)
                     || old.alarm != t.alarm || !Objects.equals(old.alarmTime(), t.alarmTime())
                     || !Objects.equals(old.start, t.start) || old.allDay != t.allDay || completionChanged;
-            ContentValues v = new ContentValues();
-            v.put("list_id", t.listId);
-            v.put("title", t.title.trim());
-            v.put("description", t.notes);
-            if (t.color == 0) v.putNull("task_color"); else v.put("task_color", t.color);
-            v.put("url", t.url == null ? "" : t.url);
-            v.put("show_countdown", t.due != null && t.countdown ? 1 : 0);
-            v.put("due", t.due);
-            v.put("dtstart", t.start);
-            if (t.due != null || t.start == null) v.putNull("duration");
-            v.put("recurrence_anchor", t.anchor);
-            v.put("alarm_at", t.alarmTime());
-            v.put("repeat_minute", t.repeatMinute);
-            v.put("is_allday", t.allDay ? 1 : 0);
-            v.put("tz", t.tz);
-            v.put("priority", t.priority);
-            v.put("rrule", t.rule);
+            ContentValues v = taskValues(t);
             if (syncChanged) {
                 v.put("last_modified", System.currentTimeMillis());
                 v.put("_dirty", target.isLocal() ? 0 : 1);

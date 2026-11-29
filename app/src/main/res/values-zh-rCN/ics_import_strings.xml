@@ -7,4 +7,13 @@
     <string name="ics_import_action">导入</string>
     <string name="ics_import_result">成功导入：%1$d 条\n跳过重复：%2$d 条\n失败或未执行：%3$d 条</string>
     <string name="ics_import_unsupported">有 %1$d 条日程数据无效或暂不支持，已取消导入，未写入任何日程。</string>
+    <string name="ics_import_choose_list">选择目标列表</string>
+    <string name="ics_import_no_list">没有可写入的任务列表，请先在设置中添加列表。</string>
+    <string name="ics_import_no_local_list">这些任务需要可写入的离线列表，请先在设置中添加离线列表。</string>
+    <string name="ics_import_invalid_items">有 %1$d 条数据无效或暂不支持，已取消导入，未写入任何条目。</string>
+    <string name="ics_import_confirm_tasks">将 %1$d 条任务导入「%2$s」？已存在的相同 UID 任务将被跳过。</string>
+    <string name="ics_import_event_result">日程\n成功导入：%1$d 条\n跳过重复：%2$d 条\n失败或未执行：%3$d 条</string>
+    <string name="ics_import_task_result">任务\n成功导入：%1$d 条\n跳过重复：%2$d 条\n失败或未执行：%3$d 条</string>
+    <string name="ics_import_no_remote_list">这些重复规则需要可写入的同步任务列表。</string>
+    <string name="ics_import_no_compatible_list">此文件包含不同类型的重复规则或提醒，没有可以完整保留全部内容的单一列表。</string>
 </resources>

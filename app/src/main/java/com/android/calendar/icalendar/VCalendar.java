@@ -20,6 +20,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.ListIterator;
+import java.util.List;
+import java.util.ArrayDeque;
+import java.util.Locale;
 
 /**
  * Models the Calendar/VCalendar component of the iCalendar format
@@ -48,6 +51,8 @@ public class VCalendar {
 
     // Stores attributes and their corresponding values belonging to the Calendar object
     public HashMap<String, String> mProperties;
+    private final List<List<String>> todos = new ArrayList<>();
+    public List<List<String>> getAllTodos() { return todos; }
     public LinkedList<VEvent> mEvents;      // Events that belong to this Calendar object
 
     /**
@@ -117,29 +122,65 @@ public class VCalendar {
     }
 
     public void populateFromString(ArrayList<String> input) {
+        mEvents.clear();
+        todos.clear();
+        mProperties.clear();
         ListIterator<String> iter = input.listIterator();
         boolean started = false;
-
         while (iter.hasNext()) {
             String line = iter.next();
-            if (line.equalsIgnoreCase("BEGIN:VCALENDAR")) {
-                if (started) throw new IllegalArgumentException("Nested calendar");
+            if (line.trim().isEmpty()) continue;
+            if (!started) {
+                if (!line.equalsIgnoreCase("BEGIN:VCALENDAR"))
+                    throw new IllegalArgumentException("Missing calendar");
                 started = true;
-            } else if (line.equalsIgnoreCase("BEGIN:VEVENT") && started) {
-                // Go one previous, so VEvent, parses current line
-                iter.previous();
-
-                // Offload to vevent for parsing
-                VEvent event = new VEvent();
-                event.populateFromEntries(iter);
-                mEvents.add(event);
-            } else if (line.equalsIgnoreCase("END:VCALENDAR") && started) {
+            } else if (line.equalsIgnoreCase("END:VCALENDAR")) {
+                while (iter.hasNext()) {
+                    if (!iter.next().trim().isEmpty()) throw new IllegalArgumentException("Trailing calendar data");
+                }
                 return;
-            } else if (started && line.regionMatches(true, 0, "METHOD:", 0, 7)) {
+            } else if (line.regionMatches(true, 0, "BEGIN:", 0, 6)) {
+                String kind = line.substring(6).toUpperCase(Locale.ROOT);
+                ArrayList<String> component = readComponent(line, iter);
+                if ("VEVENT".equals(kind)) {
+                    VEvent event = new VEvent();
+                    event.populateFromEntries(component.listIterator());
+                    mEvents.add(event);
+                } else if ("VTODO".equals(kind)) {
+                    todos.add(component);
+                } else if (!"VTIMEZONE".equals(kind)) {
+                    throw new IllegalArgumentException("Unsupported calendar component");
+                }
+            } else if (line.regionMatches(true, 0, "END:", 0, 4)) {
+                throw new IllegalArgumentException("Unexpected calendar end");
+            } else if (line.regionMatches(true, 0, "METHOD:", 0, 7)) {
                 mProperties.put(METHOD, line.substring(7));
             }
         }
         throw new IllegalArgumentException("Incomplete calendar");
+    }
+
+    /** Keep component boundaries intact, including nested alarms and time zones. */
+    private static ArrayList<String> readComponent(String first, ListIterator<String> iter) {
+        ArrayList<String> lines = new ArrayList<>();
+        ArrayDeque<String> stack = new ArrayDeque<>();
+        stack.push(first.substring(6).toUpperCase(Locale.ROOT));
+        lines.add(first);
+        while (iter.hasNext()) {
+            String line = iter.next();
+            lines.add(line);
+            if (line.regionMatches(true, 0, "BEGIN:", 0, 6)) {
+                String kind = line.substring(6).toUpperCase(Locale.ROOT);
+                if ("VCALENDAR".equals(kind) || "VEVENT".equals(kind) || "VTODO".equals(kind))
+                    throw new IllegalArgumentException("Nested calendar item");
+                stack.push(kind);
+            } else if (line.regionMatches(true, 0, "END:", 0, 4)) {
+                if (!stack.pop().equalsIgnoreCase(line.substring(4)))
+                    throw new IllegalArgumentException("Mismatched component");
+                if (stack.isEmpty()) return lines;
+            }
+        }
+        throw new IllegalArgumentException("Incomplete component");
     }
 
     public String getProperty(String key) {
