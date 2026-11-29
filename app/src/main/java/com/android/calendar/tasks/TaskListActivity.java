@@ -34,7 +34,6 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import com.android.calendar.theme.DynamicThemeKt;
 import java.time.Instant;
-import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -71,7 +70,6 @@ public final class TaskListActivity extends AppCompatActivity {
     }
     private static final String COLOR_PICKER = "TaskItemColorPicker";
     private static final String ZONE_PICKER = "TaskZonePicker";
-    private static final String[] RULES={null,"FREQ=DAILY","FREQ=WEEKLY","FREQ=MONTHLY","FREQ=YEARLY"};
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private String name(TaskStore.TaskList l){return l.name.isEmpty()?getString(R.string.tasks_default_list):l.name;}
     @Override public void onCreate(Bundle state) {
@@ -301,9 +299,7 @@ public final class TaskListActivity extends AppCompatActivity {
 
         Button repeat = form.findViewById(R.id.rrule);
         String[] repeatOptions = getResources().getStringArray(R.array.tasks_repeat_options);
-        int[] repeatIndex = {task.rule == null ? 0 : -1};
-        for (int i = 0; i < RULES.length; i++)
-            if (java.util.Objects.equals(task.rule, RULES[i])) repeatIndex[0] = i;
+        int[] repeatIndex = {TaskRecurrence.presetIndex(task.rule)};
         int initialRepeat = repeatIndex[0];
         repeat.setText(repeatIndex[0] < 0 ? task.rule : repeatOptions[repeatIndex[0]]);
         repeat.setOnClickListener(v -> new MaterialAlertDialogBuilder(this)
@@ -541,9 +537,7 @@ public final class TaskListActivity extends AppCompatActivity {
                         android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
-            Long oldDisplay = task.displayTime();
-            boolean oldAllDay = task.displayAllDay();
-            String oldZone = task.tz, oldRule = task.rule;
+            TaskRecurrence.EditState recurrence = new TaskRecurrence.EditState(task);
             task.start = newStart;
             task.due = newDue;
             task.allDay = (newStart != null || newDue != null) && allDay.isChecked();
@@ -556,19 +550,7 @@ public final class TaskListActivity extends AppCompatActivity {
                     ? absolute.value() : null;
             task.countdown = newDue != null && countdown.isChecked();
             task.listId = available.get(pos).id;
-            Long display = task.displayTime();
-            task.rule = repeatIndex[0] == initialRepeat ? oldRule
-                    : display == null || repeatIndex[0] < 0 ? null : RULES[repeatIndex[0]];
-            if (!java.util.Objects.equals(oldDisplay, display) || oldAllDay != task.displayAllDay()
-                    || !java.util.Objects.equals(oldZone, task.tz)
-                    || !java.util.Objects.equals(oldRule, task.rule) || task.anchor == null) {
-                task.anchor = display;
-                if (display == null || task.displayAllDay()) task.repeatMinute = null;
-                else {
-                    LocalTime wall = Instant.ofEpochMilli(display).atZone(zone[0]).toLocalTime();
-                    task.repeatMinute = wall.getHour() * 60 + wall.getMinute();
-                }
-            }
+            recurrence.apply(task, initialRepeat, repeatIndex[0], zone[0]);
             long saved = store.save(task, completed.isChecked());
             if (saved < 0) {
                 new MaterialAlertDialogBuilder(this)

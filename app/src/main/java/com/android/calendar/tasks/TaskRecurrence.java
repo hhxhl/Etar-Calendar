@@ -19,6 +19,45 @@ import com.android.calendar.calendarcommon2.Time;
 final class TaskRecurrence {
     private TaskRecurrence() {}
 
+    private static final String[] PRESETS = {null, "FREQ=DAILY", "FREQ=WEEKLY", "FREQ=MONTHLY", "FREQ=YEARLY"};
+
+    static int presetIndex(String rule) {
+        for (int i = 0; i < PRESETS.length; i++) {
+            if (java.util.Objects.equals(rule, PRESETS[i])) return i;
+        }
+        return -1;
+    }
+
+    /** Preserve imported rules and original recurrence anchors unless the schedule is edited. */
+    static final class EditState {
+        private final Long display;
+        private final boolean allDay;
+        private final String zone, rule;
+
+        EditState(TaskStore.Task task) {
+            display = task.displayTime();
+            allDay = task.displayAllDay();
+            zone = task.tz;
+            rule = task.rule;
+        }
+
+        void apply(TaskStore.Task task, int initialPreset, int selectedPreset, ZoneId editorZone) {
+            Long newDisplay = task.displayTime();
+            task.rule = selectedPreset == initialPreset ? rule
+                    : newDisplay == null || selectedPreset < 0 ? null : PRESETS[selectedPreset];
+            if (!java.util.Objects.equals(display, newDisplay) || allDay != task.displayAllDay()
+                    || !java.util.Objects.equals(zone, task.tz)
+                    || !java.util.Objects.equals(rule, task.rule) || task.anchor == null) {
+                task.anchor = newDisplay;
+                if (newDisplay == null || task.displayAllDay()) task.repeatMinute = null;
+                else {
+                    LocalTime wall = Instant.ofEpochMilli(newDisplay).atZone(editorZone).toLocalTime();
+                    task.repeatMinute = wall.getHour() * 60 + wall.getMinute();
+                }
+            }
+        }
+    }
+
     /** Preset recurrence: preserve original day-of-month and wall-clock time. */
     static Long nextLocal(TaskStore.Task t) {
         Long display = t.displayTime();
