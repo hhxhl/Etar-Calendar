@@ -559,11 +559,11 @@ public class EditEventHelper {
         }
 
         if (newEvent) {
-            saveRemindersWithBackRef(ops, eventIdIndex, reminders, originalReminders,
+            EventReminderOperations.saveWithBackReference(ops, eventIdIndex, reminders, originalReminders,
                     forceSaveReminders);
         } else {
             long eventId = ContentUris.parseId(uri);
-            saveReminders(ops, eventId, reminders, originalReminders, forceSaveReminders);
+            EventReminderOperations.save(ops, eventId, reminders, originalReminders, forceSaveReminders);
         }
 
         ContentProviderOperation.Builder b;
@@ -1085,94 +1085,6 @@ public class EditEventHelper {
         return newRrule;
     }
 
-    /**
-     * Saves the reminders, if they changed. Returns true if operations to
-     * update the database were added.
-     *
-     * @param ops the array of ContentProviderOperations
-     * @param eventId the id of the event whose reminders are being updated
-     * @param reminders the array of reminders set by the user
-     * @param originalReminders the original array of reminders
-     * @param forceSave if true, then save the reminders even if they didn't change
-     * @return true if operations to update the database were added
-     */
-    public static boolean saveReminders(ArrayList<ContentProviderOperation> ops, long eventId,
-            ArrayList<ReminderEntry> reminders, ArrayList<ReminderEntry> originalReminders,
-            boolean forceSave) {
-        // If the reminders have not changed, then don't update the database
-        if (reminders.equals(originalReminders) && !forceSave) {
-            return false;
-        }
-
-        // Delete all the existing reminders for this event
-        String where = Reminders.EVENT_ID + "=?";
-        String[] args = new String[] {Long.toString(eventId)};
-        ContentProviderOperation.Builder b = ContentProviderOperation
-                .newDelete(Reminders.CONTENT_URI);
-        b.withSelection(where, args);
-        ops.add(b.build());
-
-        ContentValues values = new ContentValues();
-        int len = reminders.size();
-
-        // Insert the new reminders, if any
-        for (int i = 0; i < len; i++) {
-            ReminderEntry re = reminders.get(i);
-
-            values.clear();
-            values.put(Reminders.MINUTES, re.getMinutes());
-            values.put(Reminders.METHOD, re.getMethod());
-            values.put(Reminders.EVENT_ID, eventId);
-            b = ContentProviderOperation.newInsert(Reminders.CONTENT_URI).withValues(values);
-            ops.add(b.build());
-        }
-        return true;
-    }
-
-    /**
-     * Saves the reminders, if they changed. Returns true if operations to
-     * update the database were added. Uses a reference id since an id isn't
-     * created until the row is added.
-     *
-     * @param ops the array of ContentProviderOperations
-     * @param eventId the id of the event whose reminders are being updated
-     * @param reminderMinutes the array of reminders set by the user
-     * @param originalMinutes the original array of reminders
-     * @param forceSave if true, then save the reminders even if they didn't change
-     * @return true if operations to update the database were added
-     */
-    public static boolean saveRemindersWithBackRef(ArrayList<ContentProviderOperation> ops,
-            int eventIdIndex, ArrayList<ReminderEntry> reminders,
-            ArrayList<ReminderEntry> originalReminders, boolean forceSave) {
-        // If the reminders have not changed, then don't update the database
-        if (reminders.equals(originalReminders) && !forceSave) {
-            return false;
-        }
-
-        // Delete all the existing reminders for this event
-        ContentProviderOperation.Builder b = ContentProviderOperation
-                .newDelete(Reminders.CONTENT_URI);
-        b.withSelection(Reminders.EVENT_ID + "=?", new String[1]);
-        b.withSelectionBackReference(0, eventIdIndex);
-        ops.add(b.build());
-
-        ContentValues values = new ContentValues();
-        int len = reminders.size();
-
-        // Insert the new reminders, if any
-        for (int i = 0; i < len; i++) {
-            ReminderEntry re = reminders.get(i);
-
-            values.clear();
-            values.put(Reminders.MINUTES, re.getMinutes());
-            values.put(Reminders.METHOD, re.getMethod());
-            b = ContentProviderOperation.newInsert(Reminders.CONTENT_URI).withValues(values);
-            b.withValueBackReference(Reminders.EVENT_ID, eventIdIndex);
-            ops.add(b.build());
-        }
-        return true;
-    }
-
     // It's the first event in the series if the start time before being
     // modified is the same as the original event's start time
     static boolean isFirstEventInSeries(CalendarEventModel model,
@@ -1422,56 +1334,6 @@ public class EditEventHelper {
             return true;
        }
        return false;
-    }
-
-    public static boolean canModifyEvent(CalendarEventModel model) {
-        return canModifyCalendar(model)
-                && (model.mIsOrganizer || model.mGuestsCanModify);
-    }
-
-    public static boolean canModifyCalendar(CalendarEventModel model) {
-        return model.mCalendarAccessLevel >= Calendars.CAL_ACCESS_CONTRIBUTOR
-                || (model.mId == -1 && model.mCalendarId == -1);
-    }
-
-    public static boolean canAddReminders(CalendarEventModel model) {
-        return model.mCalendarAccessLevel >= Calendars.CAL_ACCESS_READ;
-    }
-
-    public static boolean canRespond(CalendarEventModel model) {
-        // For non-organizers, write permission to the calendar is sufficient.
-        // For organizers, the user needs a) write permission to the calendar
-        // AND b) ownerCanRespond == true AND c) attendee data exist
-        // (this means num of attendees > 1, the calendar owner's and others).
-        // Note that mAttendeeList omits the organizer.
-
-        // (there are more cases involved to be 100% accurate, such as
-        // paying attention to whether or not an attendee status was
-        // included in the feed, but we're currently omitting those corner cases
-        // for simplicity).
-
-        if (!canModifyCalendar(model)) {
-            return false;
-        }
-        if (model.mId != -1 && (!model.mHasAttendeeData || model.mOwnerAttendeeId == -1)) {
-            return false;
-        }
-
-        if (!model.mIsOrganizer) {
-            return true;
-        }
-
-        if (!model.mOrganizerCanRespond) {
-            return false;
-        }
-
-        // This means we don't have the attendees data so we can't send
-        // the list of attendees and the status back to the server
-        if (model.mHasAttendeeData && model.mAttendeesList.size() == 0) {
-            return false;
-        }
-
-        return true;
     }
 
     /**

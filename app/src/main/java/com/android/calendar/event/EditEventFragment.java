@@ -68,6 +68,7 @@ import com.android.calendar.CalendarController.EventHandler;
 import com.android.calendar.CalendarController.EventInfo;
 import com.android.calendar.CalendarController.EventType;
 import com.android.calendar.CalendarEventModel;
+import com.android.calendar.CalendarItemAccess;
 import com.android.calendar.CalendarEventModel.Attendee;
 import com.android.calendar.CalendarEventModel.ReminderEntry;
 import com.android.calendar.DeleteEventHelper;
@@ -203,17 +204,17 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
             if (mOutstandingQueries == 0) {
                 if (mRestoreModel != null && (!mExistingEvent || (mOriginalModel != null
                         && mRestoreModel.mId == mOriginalModel.mId
-                        && EditEventHelper.canModifyEvent(mOriginalModel)))) {
+                        && CalendarItemAccess.canModifyEvent(mOriginalModel)))) {
                     mModel = mRestoreModel;
                 } else if (mExistingEvent && mRestoreModel != null && mOriginalModel != null
                         && mRestoreModel.mId == mOriginalModel.mId) {
                     // Restore only separately permitted fields, never stale event write permissions.
-                    if (EditEventHelper.canAddReminders(mModel)) mModel.mReminders = mRestoreModel.mReminders;
-                    if (EditEventHelper.canRespond(mModel)) mModel.mSelfAttendeeStatus = mRestoreModel.mSelfAttendeeStatus;
-                    if (EditEventHelper.canModifyCalendar(mModel) && mRestoreModel.isEventColorInitialized())
+                    if (CalendarItemAccess.canAddReminders(mModel)) mModel.mReminders = mRestoreModel.mReminders;
+                    if (CalendarItemAccess.canRespond(mModel)) mModel.mSelfAttendeeStatus = mRestoreModel.mSelfAttendeeStatus;
+                    if (CalendarItemAccess.canModifyCalendar(mModel) && mRestoreModel.isEventColorInitialized())
                         mModel.setEventColor(mRestoreModel.getEventColor());
                 }
-                boolean editable = EditEventHelper.canModifyEvent(mModel);
+                boolean editable = CalendarItemAccess.canModifyEvent(mModel);
                 if (!editable) mModification = Utils.MODIFY_UNINITIALIZED;
                 else if (mModification == Utils.MODIFY_UNINITIALIZED) {
                     if (mModel.hasRecurrence() && mShowModifyDialogOnLaunch) {
@@ -226,7 +227,7 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
                     int response = mActivity.getIntent().getIntExtra(Attendees.ATTENDEE_STATUS,
                             Attendees.ATTENDEE_STATUS_NONE);
                     if (mRestoreModel == null && response != Attendees.ATTENDEE_STATUS_NONE
-                            && EditEventHelper.canRespond(mModel)) mModel.mSelfAttendeeStatus = response;
+                            && CalendarItemAccess.canRespond(mModel)) mModel.mSelfAttendeeStatus = response;
                     if (mActivity.getSupportActionBar() != null) mActivity.getSupportActionBar()
                             .setTitle(editable ? R.string.event_edit : R.string.event_info_title);
                 }
@@ -444,15 +445,15 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
         if (!mExistingEvent) return;
         boolean ready = existingReady();
         MenuItem done = menu.findItem(R.id.action_done);
-        if (done != null) done.setVisible(ready && (EditEventHelper.canModifyEvent(mModel)
-                || EditEventHelper.canRespond(mModel) || EditEventHelper.canAddReminders(mModel)
-                || EditEventHelper.canModifyCalendar(mModel)));
+        if (done != null) done.setVisible(ready && (CalendarItemAccess.canModifyEvent(mModel)
+                || CalendarItemAccess.canRespond(mModel) || CalendarItemAccess.canAddReminders(mModel)
+                || CalendarItemAccess.canModifyCalendar(mModel)));
         for (int id : new int[]{R.id.info_action_duplicate, R.id.info_action_share_event, R.id.info_action_export}) {
             MenuItem item = menu.findItem(id);
             if (item != null) item.setVisible(ready);
         }
         MenuItem delete = menu.findItem(R.id.info_action_delete);
-        if (delete != null) delete.setVisible(ready && EditEventHelper.canModifyCalendar(mOriginalModel));
+        if (delete != null) delete.setVisible(ready && CalendarItemAccess.canModifyCalendar(mOriginalModel));
     }
 
     @Override
@@ -474,7 +475,7 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
             if (!existingReady()) return true;
             if (itemId == R.id.info_action_duplicate) duplicateExisting();
             else if (itemId == R.id.info_action_delete) {
-                if (EditEventHelper.canModifyCalendar(mOriginalModel)) {
+                if (CalendarItemAccess.canModifyCalendar(mOriginalModel)) {
                     new DeleteEventHelper(mActivity, mActivity, true)
                             .delete(mBegin, mEnd, mOriginalModel, -1);
                 }
@@ -483,11 +484,11 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
         }
         if (itemId == R.id.action_done) {
             if (mExistingEvent && !existingReady()) return true;
-            if (mExistingEvent && !EditEventHelper.canModifyEvent(mModel)) {
+            if (mExistingEvent && !CalendarItemAccess.canModifyEvent(mModel)) {
                 saveViewerChanges();
                 return true;
             }
-            if (EditEventHelper.canModifyEvent(mModel) || EditEventHelper.canRespond(mModel)) {
+            if (CalendarItemAccess.canModifyEvent(mModel) || CalendarItemAccess.canRespond(mModel)) {
                 if (mView != null && mView.prepareForSave()) {
                     if (mModification == Utils.MODIFY_UNINITIALIZED) {
                         mModification = Utils.MODIFY_ALL;
@@ -498,7 +499,7 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
                     mOnDone.setDoneCode(Utils.DONE_REVERT);
                     mOnDone.run();
                 }
-            } else if (EditEventHelper.canAddReminders(mModel) && mModel.mId != -1
+            } else if (CalendarItemAccess.canAddReminders(mModel) && mModel.mId != -1
                     && mOriginalModel != null && mView.prepareForSave()) {
                 saveReminders();
                 mOnDone.setDoneCode(Utils.DONE_EXIT);
@@ -518,7 +519,7 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
     // but none of these operations should rewrite the event title, dates or recurrence.
     private void saveViewerChanges() {
         if (!mView.fillModelFromReadOnlyUi()) return;
-        boolean responseChanged = EditEventHelper.canRespond(mModel) && mModel.mOwnerAttendeeId != -1
+        boolean responseChanged = CalendarItemAccess.canRespond(mModel) && mModel.mOwnerAttendeeId != -1
                 && mModel.mSelfAttendeeStatus != Attendees.ATTENDEE_STATUS_NONE
                 && mModel.mSelfAttendeeStatus != mOriginalModel.mSelfAttendeeStatus;
         if (responseChanged && mModel.hasRecurrence()) {
@@ -530,7 +531,7 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
     }
 
     private void finishViewerSave(boolean responseChanged, boolean single) {
-        if (EditEventHelper.canAddReminders(mModel)) saveReminders();
+        if (CalendarItemAccess.canAddReminders(mModel)) saveReminders();
         if (responseChanged) {
             ArrayList<ContentProviderOperation> operations = new ArrayList<>();
             ContentValues values = new ContentValues();
@@ -552,7 +553,7 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
             new AsyncQueryService(mActivity).startBatch(0, null,
                     android.provider.CalendarContract.AUTHORITY, operations, 0);
         }
-        if (EditEventHelper.canModifyCalendar(mModel) && mModel.isEventColorInitialized()
+        if (CalendarItemAccess.canModifyCalendar(mModel) && mModel.isEventColorInitialized()
                 && mModel.getEventColor() != mOriginalModel.getEventColor()) {
             ContentValues values = new ContentValues();
             String colorKey = mModel.getEventColorKey();
@@ -570,7 +571,7 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
         CalendarEventModel source = mOriginalModel;
         Intent intent = new Intent(mActivity, EditEventActivity.class);
         intent.setType("vnd.android.cursor.item/event");
-        if (EditEventHelper.canModifyCalendar(source)) intent.putExtra(Events.CALENDAR_ID, source.mCalendarId);
+        if (CalendarItemAccess.canModifyCalendar(source)) intent.putExtra(Events.CALENDAR_ID, source.mCalendarId);
         intent.putExtra(Events.TITLE, source.mTitle);
         intent.putExtra(Events.DESCRIPTION, source.mDescription);
         intent.putExtra(Events.EVENT_LOCATION, source.mLocation);
@@ -639,7 +640,7 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
 
     private void saveReminders() {
         ArrayList<ContentProviderOperation> ops = new ArrayList<ContentProviderOperation>(3);
-        boolean changed = EditEventHelper.saveReminders(ops, mModel.mId, mModel.mReminders,
+        boolean changed = EventReminderOperations.save(ops, mModel.mId, mModel.mReminders,
                 mOriginalModel.mReminders, false /* no force save */);
 
         if (!changed) {
@@ -772,7 +773,7 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
     }
 
     public void onBackPressed() {
-        if (mExistingEvent && (!existingReady() || !EditEventHelper.canModifyEvent(mModel))) {
+        if (mExistingEvent && (!existingReady() || !CalendarItemAccess.canModifyEvent(mModel))) {
             if (existingReady() && mView.fillModelFromReadOnlyUi()
                     && (!mModel.mReminders.equals(mOriginalModel.mReminders)
                     || mModel.mSelfAttendeeStatus != mOriginalModel.mSelfAttendeeStatus
@@ -837,7 +838,7 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
 
     @Override
     public void onSaveInstanceState(Bundle outState) {
-        if (mExistingEvent && existingReady() && !EditEventHelper.canModifyEvent(mModel))
+        if (mExistingEvent && existingReady() && !CalendarItemAccess.canModifyEvent(mModel))
             mView.fillModelFromReadOnlyUi();
         else mView.prepareForSave();
         outState.putString("event_export_text", mExportText);
@@ -1205,7 +1206,7 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
             }
 
             if ((mCode & Utils.DONE_SAVE) != 0 && mModel != null
-                    && EditEventHelper.canModifyEvent(mModel)
+                    && CalendarItemAccess.canModifyEvent(mModel)
                     && mView.prepareForSave()
                     && !isEmptyNewEvent()
                     && mModel.normalizeReminders()
@@ -1230,7 +1231,7 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
             }
 
             if ((mCode & Utils.DONE_DELETE) != 0 && mOriginalModel != null
-                    && EditEventHelper.canModifyCalendar(mOriginalModel)) {
+                    && CalendarItemAccess.canModifyCalendar(mOriginalModel)) {
                 long begin = mModel.mStart;
                 long end = mModel.mEnd;
                 int which = -1;

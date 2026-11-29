@@ -66,6 +66,7 @@ import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.fragment.app.FragmentManager;
 
 import com.android.calendar.CalendarEventModel;
+import com.android.calendar.CalendarItemAccess;
 import com.android.calendar.CalendarEventModel.Attendee;
 import com.android.calendar.CalendarEventModel.ReminderEntry;
 import com.android.calendar.EmailAddressAdapter;
@@ -480,7 +481,7 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
         if (mModel == null || (mCalendarsCursor == null && mModel.mUri == null)) {
             return false;
         }
-        return EditEventHelper.canModifyEvent(mModel) ? fillModelFromUI() : fillModelFromReadOnlyUi();
+        return CalendarItemAccess.canModifyEvent(mModel) ? fillModelFromUI() : fillModelFromReadOnlyUi();
     }
 
     public boolean fillModelFromReadOnlyUi() {
@@ -856,7 +857,7 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
         }
 
         mCountdownSwitch.setChecked(model.mCountdown);
-        boolean canRespond = EditEventHelper.canRespond(model);
+        boolean canRespond = CalendarItemAccess.canRespond(model);
 
         {
             long begin = model.mStart;
@@ -1029,7 +1030,7 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
         updateView();
         mScrollView.setVisibility(View.VISIBLE);
         mLoadingMessage.setVisibility(View.GONE);
-        if (EditEventHelper.canModifyEvent(model) && model.mId == -1) setTitleFocus();
+        if (CalendarItemAccess.canModifyEvent(model) && model.mId == -1) setTitleFocus();
         sendAccessibilityEvent();
     }
 
@@ -1189,7 +1190,7 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
         if (mModel == null) {
             return;
         }
-        if (EditEventHelper.canModifyEvent(mModel)) {
+        if (CalendarItemAccess.canModifyEvent(mModel)) {
             setViewStates(mModification);
         } else {
             setViewStates(Utils.MODIFY_UNINITIALIZED);
@@ -1197,9 +1198,9 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
     }
 
     private void setViewStates(int mode) {
-        mCountdownSwitch.setEnabled(mode == Utils.MODIFY_ALL && EditEventHelper.canModifyEvent(mModel));
+        mCountdownSwitch.setEnabled(mode == Utils.MODIFY_ALL && CalendarItemAccess.canModifyEvent(mModel));
         // Extra canModify check just in case
-        if (mode == Utils.MODIFY_UNINITIALIZED || !EditEventHelper.canModifyEvent(mModel)) {
+        if (mode == Utils.MODIFY_UNINITIALIZED || !CalendarItemAccess.canModifyEvent(mModel)) {
             setWhenString();
 
             for (View v : mViewOnlyList) {
@@ -1213,7 +1214,7 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
                 v.setBackgroundDrawable(null);
             }
             mRruleButton.setEnabled(false);
-            if (EditEventHelper.canAddReminders(mModel)) {
+            if (CalendarItemAccess.canAddReminders(mModel)) {
                 mRemindersGroup.setVisibility(View.VISIBLE);
             } else {
                 mRemindersGroup.setVisibility(View.GONE);
@@ -1230,7 +1231,7 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
             mCalendarsSpinner.setEnabled(false);
             mAvailabilitySpinner.setEnabled(false);
             mAccessLevelSpinner.setEnabled(false);
-            mColorPicker.setEnabled(EditEventHelper.canModifyCalendar(mModel));
+            mColorPicker.setEnabled(CalendarItemAccess.canModifyCalendar(mModel));
         } else {
             for (View v : mViewOnlyList) {
                 v.setVisibility(View.GONE);
@@ -1265,7 +1266,7 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
             mColorPicker.setEnabled(true);
         }
         setAllDayViewsVisibility(mAllDayCheckBox.isChecked());
-        boolean editable = mode != Utils.MODIFY_UNINITIALIZED && EditEventHelper.canModifyEvent(mModel);
+        boolean editable = mode != Utils.MODIFY_UNINITIALIZED && CalendarItemAccess.canModifyEvent(mModel);
         boolean dateSet = !TextUtils.isEmpty(mModel.mRdate);
         boolean editTime = editable && (!dateSet || mode == Utils.MODIFY_SELECTED);
         mStartDateButton.setEnabled(editTime);
@@ -1500,7 +1501,7 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
             return;
         }
 
-        if (mModel.mId != -1 && !EditEventHelper.canModifyEvent(mModel)) return;
+        if (mModel.mId != -1 && !CalendarItemAccess.canModifyEvent(mModel)) return;
         mModel.mCalendarId = c.getLong(EditEventHelper.CALENDARS_INDEX_ID);
         EditEventHelper.setModelFromCalendarCursor(mModel, c, mActivity);
         // ensure model is up to date so that reminders don't get lost on calendar change
