@@ -16,6 +16,8 @@ import androidx.fragment.app.Fragment;
 import com.android.calendar.CalendarController;
 import com.android.calendar.DatedItemsRepository;
 import com.android.calendar.DatedListUi;
+import com.android.calendar.tasks.TaskListRows.Row;
+import com.android.calendar.tasks.TaskListRows.Kind;
 import com.android.calendar.Utils;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -32,10 +34,10 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
     private static final String PREF_SHOW_UNDATED = "tasks_show_undated";
     private Spinner filter;
     private ListView list;
-    private final DatedListUi.MinuteRefresh refreshStateSymbols = new DatedListUi.MinuteRefresh();
+    private final DatedListUi.MinuteRefresh refreshItemState = new DatedListUi.MinuteRefresh();
     private TaskStore store;
     private final ArrayList<Row> rows = new ArrayList<>();
-    private ReminderAdapter adapter;
+    private TaskAdapter adapter;
     private CalendarController controller;
     private LocalDate topDay;
     private boolean binding;
@@ -44,19 +46,6 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
     private List<DatedItemsRepository.Item<TaskStore.Task>> loadedItems = new ArrayList<>();
     private LocalDate pendingScroll;
     private LocalDate initialDate;
-    private static final class Row {
-        final LocalDate day;
-        final TaskStore.Task task;
-        final int completedCount, undatedCount;
-        Row(LocalDate day, TaskStore.Task task, int completedCount) {
-            this(day, task, completedCount, -1);
-        }
-        Row(LocalDate day, TaskStore.Task task, int completedCount, int undatedCount) {
-            this.day=day; this.task=task; this.completedCount=completedCount;
-            this.undatedCount=undatedCount;
-        }
-    }
-
     public long getListId() { return listId; }
     private ZoneId zone() { return ZoneId.of(Utils.getTimeZone(requireContext(), null)); }
     @Override public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle state) {
@@ -77,14 +66,14 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
         root.setOrientation(LinearLayout.VERTICAL);
         filter = new Spinner(context);
         root.addView(filter, new LinearLayout.LayoutParams(-1,-2));
-        adapter = new ReminderAdapter();
+        adapter = new TaskAdapter();
         list = DatedListUi.createList(context, adapter);
         list.setOnItemClickListener((parent, view, position, id) -> {
             if (position < 0 || position >= rows.size()) return;
             Row row = rows.get(position);
-            if (row.undatedCount >= 0) {
+            if (row.kind == Kind.UNDATED_TOGGLE) {
                 toggleUndated();
-            } else if (row.completedCount >= 0) {
+            } else if (row.kind == Kind.COMPLETED_TOGGLE) {
                 showCompleted = !showCompleted;
                 render(loadedItems, true);
             } else if (row.task != null) {
@@ -99,7 +88,7 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
 
     @Override public void onResume() {
         super.onResume();
-        refreshStateSymbols.start(list);
+        refreshItemState.start(list);
         loader.start();
         TaskAlarmReceiver.schedule(requireContext());
         if (firstResume) {
@@ -122,13 +111,13 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
     }
 
     @Override public void onPause() {
-        refreshStateSymbols.stop();
+        refreshItemState.stop();
         if (loader != null) loader.stop();
         super.onPause();
     }
 
     @Override public void onDestroyView() {
-        refreshStateSymbols.stop();
+        refreshItemState.stop();
         if (loader != null) loader.close();
         loader = null;
         loadedItems = new ArrayList<>();
@@ -153,31 +142,13 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
             if (pendingScroll != null) {
                 LocalDate target = pendingScroll;
                 pendingScroll = null;
-                if (target.equals(LocalDate.now(zone())) && !rows.isEmpty() && rows.get(0).undatedCount >= 0) {
+                if (target.equals(LocalDate.now(zone())) && !rows.isEmpty() && rows.get(0).kind == Kind.UNDATED_TOGGLE) {
                     list.setSelectionFromTop(0, 0);
                     publishTitle(target);
                 } else scrollTo(target);
             }
         }, () -> android.widget.Toast.makeText(requireContext(),
                 R.string.tasks_load_failed, android.widget.Toast.LENGTH_SHORT).show());
-    }
-
-    private void appendDays(List<DatedItemsRepository.Item<TaskStore.Task>> tasks, boolean includeToday) {
-        List<DatedItemsRepository.Item<TaskStore.Task>> dated = new ArrayList<>(), undated = new ArrayList<>();
-        for (DatedItemsRepository.Item<TaskStore.Task> item : tasks)
-            (item.day == null ? undated : dated).add(item);
-        if (includeToday && !undated.isEmpty()) {
-            rows.add(new Row(null, null, -3, undated.size()));
-            if (showUndated) for (DatedItemsRepository.Item<TaskStore.Task> item : undated)
-                rows.add(new Row(null, item.value, -1));
-        }
-        DatedListUi.appendDays(rows, dated, includeToday ? LocalDate.now(zone()) : null,
-                date -> new Row(date, null, -1), item -> new Row(item.day, item.value, -1));
-        if (!includeToday && !undated.isEmpty()) {
-            rows.add(new Row(null, null, -3));
-            for (DatedItemsRepository.Item<TaskStore.Task> item : undated)
-                rows.add(new Row(null, item.value, -1));
-        }
     }
 
     private void toggleUndated() {
@@ -193,18 +164,9 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
         Row previousRow=first<rows.size()?rows.get(first):null;
         LocalDate previous=previousRow==null?null:previousRow.day;
         int offset=DatedListUi.topOffset(list);
-        List<DatedItemsRepository.Item<TaskStore.Task>> pending = new ArrayList<>(), completed = new ArrayList<>();
-        for (DatedItemsRepository.Item<TaskStore.Task> item : items) {
-            (item.value.done ? completed : pending).add(item);
-        }
         binding=true;
         rows.clear();
-        appendDays(pending,true);
-        if(pending.isEmpty() && completed.isEmpty()) rows.add(new Row(null,null,-2));
-        if(!completed.isEmpty()){
-            rows.add(new Row(null,null,completed.size()));
-            if(showCompleted)appendDays(completed,false);
-        }
+        rows.addAll(TaskListRows.build(items, LocalDate.now(zone()), showUndated, showCompleted));
         adapter.notifyDataSetChanged();
         if(preservePosition && previousRow!=null) {
             int index=-1;
@@ -212,8 +174,8 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
                 Row row=rows.get(i);
                 if(previousRow.task!=null && row.task!=null && previousRow.task.id==row.task.id
                         && previousRow.task.done==row.task.done){index=i;break;}
-                if(previousRow.undatedCount>=0 && row.undatedCount>=0){index=i;break;}
-                if(previousRow.completedCount>=0 && row.completedCount>=0){index=i;break;}
+                if(previousRow.kind == Kind.UNDATED_TOGGLE && row.kind == Kind.UNDATED_TOGGLE){index=i;break;}
+                if(previousRow.kind == Kind.COMPLETED_TOGGLE && row.kind == Kind.COMPLETED_TOGGLE){index=i;break;}
             }
             if(index<0 && previous!=null)index=findDay(previous);
             if(index>=0)list.setSelectionFromTop(index,offset);
@@ -223,7 +185,7 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
 
     private int findDay(LocalDate day) {
         return Math.max(0, DatedListUi.findHeader(rows, day,
-                row -> row.task == null ? row.day : null, row -> row.completedCount >= 0));
+                row -> row.task == null ? row.day : null, row -> row.kind == Kind.COMPLETED_TOGGLE));
     }
 
     private void updateScrolledTitle(int first) {
@@ -263,15 +225,15 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
     @Override public void eventsChanged(){refresh(true);}
 
     /** Reuse the agenda's spacing, text styles and theme resources without
-     * tying reminder rows to CalendarProvider or its cursor adapter. */
-    private final class ReminderRowView {
+     * tying task rows to CalendarProvider or its cursor adapter. */
+    private final class TaskRowView {
         final LinearLayout root;
         final CheckBox done;
         final TextView title;
         final TextView subtitle, countdown;
         final ImageView bell;
 
-        ReminderRowView(Context context) {
+        TaskRowView(Context context) {
             DatedListUi.RowLayout layout = new DatedListUi.RowLayout(context);
             root = layout.root;
 
@@ -299,50 +261,50 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
         }
     }
 
-    private final class ReminderAdapter extends BaseAdapter {
+    private final class TaskAdapter extends BaseAdapter {
         @Override public int getCount(){return rows.size();}
         @Override public Object getItem(int position){return rows.get(position);}
         @Override public long getItemId(int position){return position;}
         @Override public boolean areAllItemsEnabled(){return false;}
         @Override public boolean isEnabled(int position){
             Row row=rows.get(position);
-            return row.undatedCount>=0||row.completedCount>=0||row.task!=null;
+            return row.kind == Kind.UNDATED_TOGGLE||row.kind == Kind.COMPLETED_TOGGLE||row.task!=null;
         }
         @Override public int getViewTypeCount(){return 5;}
         @Override public int getItemViewType(int position){
             Row row=rows.get(position);
-            return row.undatedCount>=0?4:row.completedCount<=-2?3:row.completedCount>=0?2:row.task==null?0:1;
+            return row.kind.viewType;
         }
         @Override public View getView(int position,View convertView,ViewGroup parent){
             Row row=rows.get(position);
             Context context=parent.getContext();
-            if(row.undatedCount>=0){
+            if(row.kind == Kind.UNDATED_TOGGLE){
                 TextView heading = DatedListUi.statusView(context, convertView, true);
-                heading.setText((showUndated?"▾ ":"▸ ")+getString(R.string.tasks_no_date_count,row.undatedCount));
+                heading.setText((showUndated?"▾ ":"▸ ")+getString(R.string.tasks_no_date_count,row.count));
                 heading.setOnClickListener(v -> toggleUndated());
                 return heading;
             }
-            if(row.completedCount==-3){
+            if(row.kind == Kind.UNDATED_HEADER){
                 TextView heading = DatedListUi.statusView(context, convertView, false);
                 heading.setText(R.string.tasks_no_date);
                 return heading;
             }
-            if(row.completedCount==-2){
+            if(row.kind == Kind.EMPTY){
                 TextView empty = DatedListUi.statusView(context, convertView, false);
                 empty.setText(R.string.tasks_empty);
                 return empty;
             }
-            if(row.completedCount>=0){
+            if(row.kind == Kind.COMPLETED_TOGGLE){
                 TextView heading = DatedListUi.statusView(context, convertView, true);
-                heading.setText((showCompleted?"▾ ":"▸ ")+getString(R.string.tasks_completed,row.completedCount));
+                heading.setText((showCompleted?"▾ ":"▸ ")+getString(R.string.tasks_completed,row.count));
                 heading.setOnClickListener(v->{showCompleted=!showCompleted;render(loadedItems, true);});
                 return heading;
             }
             if(row.task==null){
                 return DatedListUi.dateHeader(convertView, parent, row.day, zone());
             }
-            ReminderRowView holder=convertView != null && convertView.getTag() instanceof ReminderRowView
-                    ? (ReminderRowView)convertView.getTag() : new ReminderRowView(context);
+            TaskRowView holder=convertView != null && convertView.getTag() instanceof TaskRowView
+                    ? (TaskRowView)convertView.getTag() : new TaskRowView(context);
             holder.bind(row,context);
             return holder.root;
         }
