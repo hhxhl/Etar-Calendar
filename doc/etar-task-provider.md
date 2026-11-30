@@ -1,11 +1,11 @@
 # Etar task sync provider
 
-The only task database is Etar's `tasks.db`. This endpoint implements the DMFS subset consumed by DAVx5's task sync backend, with a single Etar extension for absolute alarms.
+The only task database is Etar's `tasks.db`. The single provider supports an ordinary client mode and the existing DMFS sync mode.
 
 - Release package: `ws.xsoh.etar`.
 - Authority: `ws.xsoh.etar.tasks` (derived from applicationId).
-- Permissions: `ws.xsoh.etar.permission.READ_TASKS`, `ws.xsoh.etar.permission.WRITE_TASKS` (signature).
-- Only `at.bitfire.davdroid` signed with the same certificate is authorized.
+- Permissions: `ws.xsoh.etar.permission.READ_TASKS`, `ws.xsoh.etar.permission.WRITE_TASKS` (dangerous; request runtime user consent).
+- Sync mode additionally checks the calling package is the registered authenticator for account_type; no hard-coded package or matching Etar signature.
 - Paths: `tasklists[/id]`, `tasks[/id]`, `properties[/id]`. All sync operations require the DMFS account_name, account_type and caller_is_syncadapter=true parameters, except the existing DAVx5 account rename operation.
 - CRUD and transactional applyBatch support; tasks?load_properties=1 supports the DMFS relation query.
 - No local list is exposed to DAVx5. Etar marks synced local edits dirty and sends the sync notification. Synced local deletion creates a tombstone; the sync adapter physically deletes it after synchronization.
@@ -16,4 +16,14 @@ The only task database is Etar's `tasks.db`. This endpoint implements the DMFS s
 - Etar currently presents one alarm per task, four preset recurrence rules and no recurrence exceptions; remote additional data is preserved where the existing DMFS mapping supports it. Moving existing remote tasks across lists is disabled until the delete-and-create sync operation is implemented.
 - No database migration from the previous development schema. Use a clean task database when testing.
 
-DAVx5 has not yet been modified or tested with this provider.
+DAVx5's existing Etar integration still enforces matching signatures in its own code and needs updating separately. Runtime permission upgrade and sync have not yet been tested.
+
+## Ordinary client mode
+
+Omit caller_is_syncadapter. Read or write permission is enforced by Android on the same authority. Use tasklists (read only), tasks, or tasks/{id}. Queries support an optional list_id URI parameter on tasks and explicit business-column projections; SQL selection and custom sort are not supported. No properties or sync metadata are accessible in this mode.
+
+- List columns: _id, list_name, list_color, visible, account_name, account_type, writable.
+- Task columns: _id, list_id, title, description, dtstart, due, is_allday, tz, status, priority, rrule, url, alarm_at, writable.
+- Insert tasks with explicit list_id and title. Update/delete one task via its item URI. Updates change only supplied fields; status 0 or 2 toggles completion via TaskStore; status 1 is read-only. alarm_at sets an absolute UTC millisecond reminder; explicit null disables it. Null dtstart/due clears that time.
+- dtstart/due are epoch milliseconds, or UTC midnight for all-day dates. A synced task with both times requires due > dtstart. Do not move tasks or change recurring dates through this API; recurrence creation/editing and list management remain in Etar. Completing a recurring task uses existing TaskStore recurrence logic.
+- Client writes go through TaskStore so dirty flags, deletion tombstones, alarms, widgets and sync notifications follow the same logic as the UI. Client batches are not supported; sync batches remain atomic.

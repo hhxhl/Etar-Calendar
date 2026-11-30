@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="task_permission_group">Tasks</string>
+    <string name="task_permission_group_desc">Access tasks and task lists on your device</string>
+    <string name="task_permission_read">Read tasks</string>
+    <string name="task_permission_read_desc">Allow the app to read your tasks and task lists</string>
+    <string name="task_permission_write">Modify tasks</string>
+    <string name="task_permission_write_desc">Allow the app to create, edit, complete and delete tasks</string>
+</resources>

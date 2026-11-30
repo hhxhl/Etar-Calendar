@@ -35,6 +35,9 @@
 
     <queries>
         <intent>
+            <action android:name="android.accounts.AccountAuthenticator" />
+        </intent>
+        <intent>
             <action android:name="android.content.SyncAdapter" />
         </intent>
 
@@ -51,8 +54,16 @@
         </intent>
     </queries>
 
-    <permission android:name="${applicationId}.permission.READ_TASKS" android:protectionLevel="signature" />
-    <permission android:name="${applicationId}.permission.WRITE_TASKS" android:protectionLevel="signature" />
+    <permission-group android:name="${applicationId}.permission-group.TASKS"
+        android:label="@string/task_permission_group" android:description="@string/task_permission_group_desc" />
+    <permission android:name="${applicationId}.permission.READ_TASKS"
+        android:permissionGroup="${applicationId}.permission-group.TASKS"
+        android:label="@string/task_permission_read" android:description="@string/task_permission_read_desc"
+        android:protectionLevel="dangerous" />
+    <permission android:name="${applicationId}.permission.WRITE_TASKS"
+        android:permissionGroup="${applicationId}.permission-group.TASKS"
+        android:label="@string/task_permission_write" android:description="@string/task_permission_write_desc"
+        android:protectionLevel="dangerous" />
 
     <application android:name="com.android.calendar.CalendarApplication"
         android:hardwareAccelerated="true"

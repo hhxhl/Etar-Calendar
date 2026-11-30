@@ -36,8 +36,8 @@ public final class TaskStore {
         changes.notifyChanged(alarmsChanged);
     }
 
-    private void requestTaskSync(long listId) {
-        changes.requestSync(findList(listId));
+    private void notifyChanged(boolean alarmsChanged, long syncListId) {
+        changes.notifyChanged(alarmsChanged, findList(syncListId));
     }
 
     /** Rebuild derived local fields after an entire remote transaction, not between sub-row writes. */
@@ -398,8 +398,7 @@ public final class TaskStore {
             db.endTransaction();
         }
         if (result.inserted > 0) {
-            notifyChanged();
-            requestTaskSync(listId);
+            notifyChanged(true, listId);
         }
         return result;
     }
@@ -455,30 +454,46 @@ public final class TaskStore {
         }
         if (resetNotification) changes.dismiss(t.id);
         // Title, notes, URL and color changes do not change the next alarm.
-        notifyChanged(resetNotification);
-        if (syncChanged) requestTaskSync(t.listId);
+        if (syncChanged) notifyChanged(resetNotification, t.listId);
+        else notifyChanged(resetNotification);
         return t.id;
     }
 
     public void delete(long id) {
-        Task task = find(id);
-        if (task == null || !task.writable) return;
-        TaskList list = findList(task.listId);
-        if (list == null) return;
+        delete(id, null);
+    }
+
+    /** One committed deletion, with optional optimistic revision check for external clients. */
+    boolean delete(long id, String expectedRevision) {
         SQLiteDatabase db = getWritableDatabase();
-        String[] args = {Long.toString(id)};
+        Task task;
         int changed;
-        if (list.isLocal()) changed = db.delete("tasks", "_id=?", args);
-        else {
-            ContentValues values = new ContentValues(); values.put("_deleted", 1); values.put("_dirty", 1);
-            values.putNull("alarm_at");
-            changed = db.update("tasks", values, "_id=?", args);
+        db.beginTransaction();
+        try {
+            task = find(id);
+            if (task == null || !task.writable) return false;
+            if (expectedRevision != null && !Objects.equals(expectedRevision, task.revision))
+                throw new IllegalStateException("Task changed concurrently; query again");
+            TaskList list = findList(task.listId);
+            if (list == null) return false;
+            String[] args = {Long.toString(id)};
+            if (list.isLocal()) changed = db.delete("tasks", "_id=?", args);
+            else {
+                ContentValues values = new ContentValues();
+                values.put("_deleted", 1);
+                values.put("_dirty", 1);
+                values.putNull("alarm_at");
+                changed = db.update("tasks", values, "_id=?", args);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
         }
         if (changed > 0) {
             changes.dismiss(id);
-            notifyChanged();
-            requestTaskSync(task.listId);
+            notifyChanged(true, task.listId);
         }
+        return changed > 0;
     }
 
     static Long nextDue(Task t) { return TaskRecurrence.nextLocal(t); }
@@ -551,9 +566,9 @@ public final class TaskStore {
             db.endTransaction();
         }
         changes.dismiss(id);
-        notifyChanged();
         Task task = find(id);
-        if (task != null) requestTaskSync(task.listId);
+        if (task != null) notifyChanged(true, task.listId);
+        else notifyChanged();
     }
 
     private static final String ALARM_FILTER = " AND t.status IN (0,1)"

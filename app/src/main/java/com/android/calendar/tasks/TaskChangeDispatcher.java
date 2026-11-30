@@ -15,17 +15,18 @@ final class TaskChangeDispatcher {
     }
 
     void notifyChanged(boolean alarmsChanged) {
+        notifyChanged(alarmsChanged, null);
+    }
+
+    void notifyChanged(boolean alarmsChanged, TaskStore.TaskList syncList) {
+        int flags = syncList != null && !syncList.isLocal() && syncList.syncEnabled
+                ? ContentResolver.NOTIFY_SYNC_TO_NETWORK : 0;
+        context.getContentResolver().notifyChange(TaskContract.uri(context, TaskContract.TASKS), null, flags);
+        context.getContentResolver().notifyChange(TaskContract.uri(context, TaskContract.TASK_LISTS), null, 0);
         if (alarmsChanged) TaskAlarmReceiver.schedule(context);
         WidgetUpdates.notifyWidgetDataChanged(context);
         context.sendBroadcast(new Intent(TaskStore.ACTION_TASKS_CHANGED)
                 .setPackage(context.getPackageName()));
-    }
-
-    void requestSync(TaskStore.TaskList list) {
-        if (list != null && !list.isLocal() && list.syncEnabled) {
-            context.getContentResolver().notifyChange(TaskContract.uri(context, "tasks"), null,
-                    ContentResolver.NOTIFY_SYNC_TO_NETWORK);
-        }
     }
 
     void dismiss(long taskId) {

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="task_permission_group">任务</string>
+    <string name="task_permission_group_desc">访问设备上的任务及列表</string>
+    <string name="task_permission_read">读取任务</string>
+    <string name="task_permission_read_desc">允许应用读取任务及列表</string>
+    <string name="task_permission_write">修改任务</string>
+    <string name="task_permission_write_desc">允许应用新建、修改、完成及删除任务</string>
+</resources>

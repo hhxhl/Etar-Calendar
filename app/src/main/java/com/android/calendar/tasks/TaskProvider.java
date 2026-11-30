@@ -1,5 +1,7 @@
 package com.android.calendar.tasks;
 
+import android.accounts.AccountManager;
+import android.accounts.AuthenticatorDescription;
 import android.content.ContentProvider;
 import android.content.ContentProviderOperation;
 import android.content.ContentProviderResult;
@@ -19,13 +21,15 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Account-scoped, signature-protected sync endpoint. TaskStore remains the local data source. */
+/** User-authorized task provider: ordinary edits use TaskStore; sync writes are account-scoped. */
 public final class TaskProvider extends ContentProvider {
     private TaskStore store;
+    private TaskClientAccess clients;
     private final ThreadLocal<Changes> transaction = new ThreadLocal<>();
 
     @Override public boolean onCreate() {
         store = TaskStore.get(Objects.requireNonNull(getContext()));
+        clients = new TaskClientAccess(store, getContext());
         return true;
     }
 
@@ -44,20 +48,32 @@ public final class TaskProvider extends ContentProvider {
         }
     }
 
-    private void trustedCaller() {
-        if (!TaskContract.DAVX5_PACKAGE.equals(getCallingPackage()))
-            throw new SecurityException("Only DAVx5 may access synced tasks");
-        // The exported provider additionally requires the caller to share Etar's signing certificate.
+    private static boolean syncMode(Uri uri) {
+        return uri.getBooleanQueryParameter(TaskContract.SYNC_ADAPTER, false);
+    }
+
+    /** Do not trust caller_is_syncadapter by itself. Authorize the registered account type owner,
+     * not a hard-coded package name or Etar's signing certificate. */
+    private List<String> ownedAccountTypes() {
+        String caller = getCallingPackage();
+        List<String> types = new ArrayList<>();
+        if (caller == null) return types;
+        for (AuthenticatorDescription auth : AccountManager.get(getContext()).getAuthenticatorTypes()) {
+            if (caller.equals(auth.packageName) && !TaskContract.LOCAL_ACCOUNT.equals(auth.type))
+                types.add(auth.type);
+        }
+        return types;
     }
 
     private String accountScope(Uri uri) {
-        trustedCaller();
         String name = uri.getQueryParameter(TaskContract.ACCOUNT_NAME);
         String type = uri.getQueryParameter(TaskContract.ACCOUNT_TYPE);
         if (!uri.getBooleanQueryParameter(TaskContract.SYNC_ADAPTER, false)
                 || name == null || name.isEmpty() || type == null || type.isEmpty()
                 || TaskContract.LOCAL_ACCOUNT.equals(type))
             throw new SecurityException("A non-local sync account is required");
+        if (!ownedAccountTypes().contains(type))
+            throw new SecurityException("Caller is not the authenticator for this account type");
         return "account_name=" + DatabaseUtils.sqlEscapeString(name)
                 + " AND account_type=" + DatabaseUtils.sqlEscapeString(type);
     }
@@ -134,6 +150,10 @@ public final class TaskProvider extends ContentProvider {
     }
 
     @Override public Cursor query(Uri uri, String[] projection, String selection, String[] args, String order) {
+        if (!syncMode(uri)) {
+            Route route = new Route(uri);
+            return clients.query(uri, route.table, route.id, projection, selection, args, order);
+        }
         SQLiteDatabase db = store.getReadableDatabase();
         Cursor cursor = builder(db,new Route(uri),uri,true).query(db,projection,selection,args,null,null,order);
         cursor.setNotificationUri(Objects.requireNonNull(getContext()).getContentResolver(), uri);
@@ -162,8 +182,6 @@ public final class TaskProvider extends ContentProvider {
         void publish() {
             if (!changed) return;
             for (long id : dismiss) TaskAlarmReceiver.dismiss(getContext(),id);
-            getContext().getContentResolver().notifyChange(TaskContract.uri(getContext(),TaskContract.TASKS),null,0);
-            getContext().getContentResolver().notifyChange(TaskContract.uri(getContext(),TaskContract.TASK_LISTS),null,0);
             store.notifyChanged(!dismiss.isEmpty());
         }
     }
@@ -206,6 +224,7 @@ public final class TaskProvider extends ContentProvider {
     @Override public Uri insert(Uri uri, ContentValues supplied) {
         Route route = new Route(uri);
         if (route.id != null) throw new IllegalArgumentException("Collection URI required");
+        if (!syncMode(uri)) return clients.insert(route.table, supplied);
         accountScope(uri);
         return mutate(changes -> {
             ContentValues values = validated(changes.db,route.table,supplied);
@@ -240,19 +259,26 @@ public final class TaskProvider extends ContentProvider {
 
     @Override public int update(Uri uri, ContentValues supplied, String selection, String[] args) {
         Route route = new Route(uri);
-        trustedCaller();
-        // DAVx5's account rename uses an unscoped tasks URI and writes the list's account name.
+        // Existing sync adapter account rename is an explicit exception to the scoped URI form.
+        // Restrict it to account types actually owned by the calling authenticator.
         if (route.table.equals(TaskContract.TASKS) && route.id == null
                 && uri.getQueryParameter(TaskContract.ACCOUNT_NAME) == null
                 && supplied.size() == 1 && supplied.containsKey("account_name")
                 && "account_name=?".equals(selection) && args != null && args.length == 1) {
+            List<String> types = ownedAccountTypes();
+            if (types.isEmpty()) throw new SecurityException("Account rename requires an authenticator");
+            if (supplied.getAsString("account_name") == null || supplied.getAsString("account_name").isEmpty())
+                throw new IllegalArgumentException("Account name is required");
             return mutate(changes -> {
-                int count = changes.db.update("tasklists",supplied,"account_name=? AND account_type<>?",
-                        new String[]{args[0],TaskContract.LOCAL_ACCOUNT});
+                int count = 0;
+                for (String type : types)
+                    count += changes.db.update("tasklists",supplied,"account_name=? AND account_type=?",
+                            new String[]{args[0],type});
                 changes.changed |= count > 0;
                 return count;
             });
         }
+        if (!syncMode(uri)) return clients.update(route.table, route.id, supplied, selection, args);
         accountScope(uri);
         return mutate(changes -> {
             ContentValues values = validated(changes.db,route.table,supplied);
@@ -272,6 +298,7 @@ public final class TaskProvider extends ContentProvider {
 
     @Override public int delete(Uri uri, String selection, String[] args) {
         Route route = new Route(uri);
+        if (!syncMode(uri)) return clients.delete(route.table, route.id, selection, args);
         accountScope(uri);
         return mutate(changes -> {
             captureRows(changes,route,uri,selection,args,true);
@@ -283,7 +310,9 @@ public final class TaskProvider extends ContentProvider {
 
     @Override public ContentProviderResult[] applyBatch(ArrayList<ContentProviderOperation> operations)
             throws OperationApplicationException {
-        trustedCaller();
+        // Existing sync batches remain atomic. Ordinary client mutations are per task and
+        // publish reminders and sync only after TaskStore has committed.
+        for (ContentProviderOperation operation : operations) accountScope(operation.getUri());
         if (transaction.get() != null) return super.applyBatch(operations);
         SQLiteDatabase db = store.getWritableDatabase();
         Changes changes = new Changes(db);

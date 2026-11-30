@@ -11,7 +11,6 @@ public final class TaskContract {
     public static final String ACCOUNT_NAME = "account_name";
     public static final String ACCOUNT_TYPE = "account_type";
     public static final String LOAD_PROPERTIES = "load_properties";
-    public static final String DAVX5_PACKAGE = "at.bitfire.davdroid";
     public static final String TASK_LISTS = "tasklists";
     public static final String TASKS = "tasks";
     public static final String PROPERTIES = "properties";
