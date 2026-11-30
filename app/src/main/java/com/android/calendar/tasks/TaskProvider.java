@@ -1,7 +1,5 @@
 package com.android.calendar.tasks;
 
-import android.accounts.AccountManager;
-import android.accounts.AuthenticatorDescription;
 import android.content.ContentProvider;
 import android.content.ContentProviderOperation;
 import android.content.ContentProviderResult;
@@ -52,19 +50,6 @@ public final class TaskProvider extends ContentProvider {
         return uri.getBooleanQueryParameter(TaskContract.SYNC_ADAPTER, false);
     }
 
-    /** Do not trust caller_is_syncadapter by itself. Authorize the registered account type owner,
-     * not a hard-coded package name or Etar's signing certificate. */
-    private List<String> ownedAccountTypes() {
-        String caller = getCallingPackage();
-        List<String> types = new ArrayList<>();
-        if (caller == null) return types;
-        for (AuthenticatorDescription auth : AccountManager.get(getContext()).getAuthenticatorTypes()) {
-            if (caller.equals(auth.packageName) && !TaskContract.LOCAL_ACCOUNT.equals(auth.type))
-                types.add(auth.type);
-        }
-        return types;
-    }
-
     private String accountScope(Uri uri) {
         String name = uri.getQueryParameter(TaskContract.ACCOUNT_NAME);
         String type = uri.getQueryParameter(TaskContract.ACCOUNT_TYPE);
@@ -72,8 +57,6 @@ public final class TaskProvider extends ContentProvider {
                 || name == null || name.isEmpty() || type == null || type.isEmpty()
                 || TaskContract.LOCAL_ACCOUNT.equals(type))
             throw new SecurityException("A non-local sync account is required");
-        if (!ownedAccountTypes().contains(type))
-            throw new SecurityException("Caller is not the authenticator for this account type");
         return "account_name=" + DatabaseUtils.sqlEscapeString(name)
                 + " AND account_type=" + DatabaseUtils.sqlEscapeString(type);
     }
@@ -259,21 +242,48 @@ public final class TaskProvider extends ContentProvider {
 
     @Override public int update(Uri uri, ContentValues supplied, String selection, String[] args) {
         Route route = new Route(uri);
-        // Existing sync adapter account rename is an explicit exception to the scoped URI form.
-        // Restrict it to account types actually owned by the calling authenticator.
+        // Preserve the legacy DAVx5 account rename shape. A legacy unscoped rename
+        // is accepted only if the old name identifies exactly one non-local account type.
+        // New clients can specify the complete sync account in the URI.
         if (route.table.equals(TaskContract.TASKS) && route.id == null
-                && uri.getQueryParameter(TaskContract.ACCOUNT_NAME) == null
                 && supplied.size() == 1 && supplied.containsKey("account_name")
                 && "account_name=?".equals(selection) && args != null && args.length == 1) {
-            List<String> types = ownedAccountTypes();
-            if (types.isEmpty()) throw new SecurityException("Account rename requires an authenticator");
-            if (supplied.getAsString("account_name") == null || supplied.getAsString("account_name").isEmpty())
-                throw new IllegalArgumentException("Account name is required");
+            String oldName = args[0];
+            String newName = supplied.getAsString("account_name");
+            if (oldName == null || oldName.isEmpty() || newName == null || newName.isEmpty())
+                throw new IllegalArgumentException("Account names are required");
+            final String explicitType;
+            if (syncMode(uri)) {
+                accountScope(uri);
+                if (!oldName.equals(uri.getQueryParameter(TaskContract.ACCOUNT_NAME)))
+                    throw new SecurityException("Rename is outside the sync account");
+                explicitType = uri.getQueryParameter(TaskContract.ACCOUNT_TYPE);
+            } else {
+                if (uri.getQueryParameter(TaskContract.ACCOUNT_NAME) != null
+                        || uri.getQueryParameter(TaskContract.ACCOUNT_TYPE) != null)
+                    throw new IllegalArgumentException("Use the complete sync account for rename");
+                explicitType = null;
+            }
             return mutate(changes -> {
-                int count = 0;
-                for (String type : types)
-                    count += changes.db.update("tasklists",supplied,"account_name=? AND account_type=?",
-                            new String[]{args[0],type});
+                String type = explicitType;
+                if (type == null) {
+                    try (Cursor cursor = changes.db.query(true, "tasklists",
+                            new String[]{"account_type"}, "account_name=? AND account_type<>?",
+                            new String[]{oldName, TaskContract.LOCAL_ACCOUNT}, null, null, null, null)) {
+                        if (!cursor.moveToFirst()) return 0;
+                        type = cursor.getString(0);
+                        if (cursor.moveToNext())
+                            throw new IllegalArgumentException("Ambiguous account name; specify the sync account type");
+                    }
+                }
+                if (oldName.equals(newName)) return 0;
+                try (Cursor target = changes.db.query("tasklists", new String[]{"_id"},
+                        "account_name=? AND account_type=?", new String[]{newName,type},
+                        null,null,null,"1")) {
+                    if (target.moveToFirst()) throw new IllegalArgumentException("Target account already exists");
+                }
+                int count = changes.db.update("tasklists",supplied,"account_name=? AND account_type=?",
+                        new String[]{oldName,type});
                 changes.changed |= count > 0;
                 return count;
             });

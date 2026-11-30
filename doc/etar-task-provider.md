@@ -5,8 +5,8 @@ The only task database is Etar's `tasks.db`. The single provider supports an ord
 - Release package: `ws.xsoh.etar`.
 - Authority: `ws.xsoh.etar.tasks` (derived from applicationId).
 - Permissions: `ws.xsoh.etar.permission.READ_TASKS`, `ws.xsoh.etar.permission.WRITE_TASKS` (dangerous; request runtime user consent).
-- Sync mode additionally checks the calling package is the registered authenticator for account_type; no hard-coded package or matching Etar signature.
-- Paths: `tasklists[/id]`, `tasks[/id]`, `properties[/id]`. All sync operations require the DMFS account_name, account_type and caller_is_syncadapter=true parameters, except the existing DAVx5 account rename operation.
+- Both modes use Android runtime read/write permissions. Sync mode scopes operations to the explicit non-local account_name and account_type; no authenticator identity, fixed package or signing-certificate check. An authorized app can select any non-local sync account, just as the URI-based model allows.
+- Paths: `tasklists[/id]`, `tasks[/id]`, `properties[/id]`. All sync operations require the DMFS account_name, account_type and caller_is_syncadapter=true parameters, except the legacy DAVx5 account rename operation, which is accepted without account type only if the old name uniquely identifies one non-local account type; ambiguous names require an explicit sync account. Renaming into an existing account is rejected.
 - CRUD and transactional applyBatch support; tasks?load_properties=1 supports the DMFS relation query.
 - No local list is exposed to DAVx5. Etar marks synced local edits dirty and sends the sync notification. Synced local deletion creates a tombstone; the sync adapter physically deletes it after synchronization.
 - Fields use the DMFS contract; tasklists.sync_version is the serialized sync state, tasklists.sync1 is collection URL, tasks.sync_version is SEQUENCE, tasks.sync1 is ETag, tasks.sync2 is sync flags.

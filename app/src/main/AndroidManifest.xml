@@ -35,9 +35,6 @@
 
     <queries>
         <intent>
-            <action android:name="android.accounts.AccountAuthenticator" />
-        </intent>
-        <intent>
             <action android:name="android.content.SyncAdapter" />
         </intent>
 
