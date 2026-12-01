@@ -44,6 +44,8 @@ final class WidgetRefreshScheduler {
 
     static void scheduleMidnight(Context context, PendingIntent intent, ZoneId zone) {
         long midnight = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
-        schedule(context, intent, midnight);
+        // Refresh the date even when the device is asleep, without exact-alarm permission.
+        AlarmManager alarm = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, midnight, intent);
     }
 }
