@@ -27,3 +27,7 @@ Omit caller_is_syncadapter. Read or write permission is enforced by Android on t
 - Insert tasks with explicit list_id and title. Update/delete one task via its item URI. Updates change only supplied fields; status 0 or 2 toggles completion via TaskStore; status 1 is read-only. alarm_at sets an absolute UTC millisecond reminder; explicit null disables it. Null dtstart/due clears that time.
 - dtstart/due are epoch milliseconds, or UTC midnight for all-day dates. A synced task with both times requires due > dtstart. Do not move tasks or change recurring dates through this API; recurrence creation/editing and list management remain in Etar. Completing a recurring task uses existing TaskStore recurrence logic.
 - Client writes go through TaskStore so dirty flags, deletion tombstones, alarms, widgets and sync notifications follow the same logic as the UI. Client batches are not supported; sync batches remain atomic.
+
+## Explicit default targets (read only)
+
+Etar stores the user's explicitly selected calendar and task-list defaults locally, independently of sync data. Query `content://ws.xsoh.etar.defaults/calendar` with Android READ_CALENDAR, or `content://ws.xsoh.etar.defaults/tasklist` with Etar READ_TASKS. Both accept the projection `["_id"]` (or null), no SQL selection/sort, and return zero rows if no valid default is set. Writes are not supported. A missing or no-longer-eligible default is cleared on read. For ordinary task insertion, clients must still supply an explicit valid list_id after resolving the destination; the sync interface is unchanged.
