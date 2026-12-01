@@ -14,7 +14,6 @@ final class TaskDatabase extends SQLiteOpenHelper {
     @Override public void onCreate(SQLiteDatabase db) {
         createTables(db);
         createIndexes(db);
-        db.execSQL("INSERT INTO tasklists(_id,list_name) VALUES(1,'')");
     }
 
     private static void createTables(SQLiteDatabase db) {

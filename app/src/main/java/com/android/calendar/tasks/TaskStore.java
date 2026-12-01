@@ -71,7 +71,7 @@ public final class TaskStore {
         @Override public String toString() { return name; }
     }
     public static final class Task {
-        public long id, listId = 1;
+        public long id, listId;
         public String title = "", notes = "", url = "", rule, tz;
         public static final int ALARM_ABSOLUTE=0, ALARM_START=1, ALARM_DUE=2;
         public Long due, start, anchor, alarmAbsolute;
@@ -146,7 +146,7 @@ public final class TaskStore {
     }
     public void deleteList(long id) {
         TaskList list = findList(id);
-        if (id == 1 || list == null || !list.isLocal()) return;
+        if (list == null || !list.isLocal()) return;
         List<Task> removed = tasks(id);
         if (getWritableDatabase().delete("tasklists","_id=?",new String[]{Long.toString(id)}) > 0) {
             for (Task task : removed) changes.dismiss(task.id);

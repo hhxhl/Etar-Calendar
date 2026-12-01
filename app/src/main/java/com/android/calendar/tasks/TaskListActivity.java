@@ -17,6 +17,7 @@ import android.widget.ImageView;
 import android.widget.CompoundButton;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import com.android.calendar.Utils;
+import com.android.calendar.settings.SettingsActivity;
 import com.android.calendar.colorpicker.ColorPickerDialog;
 import com.android.calendar.timezonepicker.TimeZonePickerDialog;
 import com.android.calendar.timezonepicker.TimeZonePickerUtils;
@@ -127,7 +128,25 @@ public final class TaskListActivity extends AppCompatActivity {
         }
     }
 
-    private TaskStore.Task newTask(){TaskStore.Task t=new TaskStore.Task();t.listId=listId==0?1:listId;return t;}
+    private TaskStore.Task newTask() {
+        TaskStore.Task task = new TaskStore.Task();
+        task.listId = listId;
+        return task;
+    }
+
+    private void showNoWritableLists() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.tasks_no_writable_lists)
+                .setIconAttribute(android.R.attr.alertDialogIcon)
+                .setMessage(R.string.tasks_no_writable_lists_message)
+                .setPositiveButton(R.string.tasks_add_list_button, (dialog, which) -> {
+                    startActivity(new Intent(this, SettingsActivity.class));
+                    finish();
+                })
+                .setNegativeButton(android.R.string.no, (dialog, which) -> finish())
+                .setOnCancelListener(dialog -> finish())
+                .show();
+    }
     private ArrayAdapter<String> adapter(List<String> labels){ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,labels);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);return a;}
     private static void hide(View root, int... ids) {
         for (int id : ids) root.findViewById(id).setVisibility(View.GONE);
@@ -184,13 +203,18 @@ public final class TaskListActivity extends AppCompatActivity {
         TaskStore.TaskList currentList = store.findList(task.listId);
         if (task.id == 0 || task.writable) available.removeIf(l -> !l.isWritable()
                 || (task.id != 0 && currentList != null && !currentList.isLocal() && l.id != task.listId));
-        if (available.isEmpty()) { finish(); return; }
+        if (available.isEmpty()) {
+            if (task.id == 0) showNoWritableLists();
+            else finish();
+            return;
+        }
         ArrayList<String> names = new ArrayList<>();
         int listPos = 0;
         for (int i = 0; i < available.size(); i++) {
             names.add(name(available.get(i)));
             if (available.get(i).id == task.listId) listPos = i;
         }
+        if (task.id == 0) task.listId = available.get(listPos).id;
         list.setAdapter(adapter(names));
         list.setSelection(listPos);
         list.setContentDescription(getString(R.string.tasks_lists));

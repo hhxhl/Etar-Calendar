@@ -34,6 +34,8 @@
     <string name="tasks_add_caldav_list">Add CalDAV list</string>
     <string name="tasks_offline_lists">Offline lists</string>
     <string name="tasks_add_list_button">Add list</string>
+    <string name="tasks_no_writable_lists">No writable task lists</string>
+    <string name="tasks_no_writable_lists_message">Add an offline list or a CalDAV task list in Settings before creating a task.</string>
     <string name="tasks_offline_list_message">Offline lists are not synchronized to a cloud service and are only available on your phone.</string>
     <string name="tasks_caldav_list_unavailable">CalDAV list synchronization is not implemented yet.</string>
     <string name="tasks_list_visible">Show items</string>

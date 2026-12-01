@@ -34,6 +34,8 @@
     <string name="tasks_add_caldav_list">添加 CalDAV 列表</string>
     <string name="tasks_offline_lists">离线列表</string>
     <string name="tasks_add_list_button">添加列表</string>
+    <string name="tasks_no_writable_lists">没有可写入的任务列表</string>
+    <string name="tasks_no_writable_lists_message">请先在设置中添加离线列表或 CalDAV 列表，再新建任务。</string>
     <string name="tasks_offline_list_message">离线列表不会同步到云服务，只能在手机上使用。</string>
     <string name="tasks_caldav_list_unavailable">暂未实现 CalDAV 列表同步。</string>
     <string name="tasks_list_visible">显示事项</string>

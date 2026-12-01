@@ -81,7 +81,7 @@ class TaskListPreferences : PreferenceFragmentCompat(), OnColorSelectedListener 
                 store.findList(listId)?.let { export.launch(displayName(it)) }
             })
         }
-        if (list.isLocal() && listId != 1L) {
+        if (list.isLocal()) {
             screen.addPreference(SourcePreferences.delete(context, R.string.tasks_delete_list,
                     R.string.tasks_delete_list_confirm, R.string.tasks_delete, android.R.string.cancel) {
                 store.deleteList(listId)
