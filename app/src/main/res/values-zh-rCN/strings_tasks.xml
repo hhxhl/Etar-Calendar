@@ -78,4 +78,7 @@
     <string name="tasks_export_list_summary">导出列表中的所有任务到 .ics 文件</string>
     <string name="tasks_export_success">列表导出成功</string>
     <string name="tasks_export_error">列表导出失败</string>
+    <string name="source_set_default">设为默认</string>
+    <string name="source_choose_calendar">选择日历</string>
+    <string name="source_choose_list">选择任务列表</string>
 </resources>

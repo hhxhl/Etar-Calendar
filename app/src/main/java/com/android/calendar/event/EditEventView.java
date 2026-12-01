@@ -76,6 +76,7 @@ import com.android.calendar.Utils;
 import com.android.calendar.event.EditEventHelper.EditDoneRunnable;
 import com.android.calendar.recurrencepicker.RecurrencePickerDialog;
 import com.android.calendar.settings.GeneralPreferences;
+import com.android.calendar.DefaultTargets;
 import com.android.calendar.settings.SettingsActivity;
 import com.android.calendar.calendarcommon2.EventRecurrence;
 import com.android.calendar.calendarcommon2.Time;
@@ -652,11 +653,6 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
         if (mCalendarsCursor.moveToPosition(calendarCursorPosition)) {
             String calendarOwner = mCalendarsCursor.getString(
                     EditEventHelper.CALENDARS_INDEX_OWNER_ACCOUNT);
-            String calendarName = mCalendarsCursor.getString(
-                    EditEventHelper.CALENDARS_INDEX_DISPLAY_NAME);
-            String defaultCalendar = calendarOwner + "/" + calendarName;
-            Utils.setSharedPreference(
-                    mActivity, GeneralPreferences.KEY_DEFAULT_CALENDAR, defaultCalendar);
             mModel.mOwnerAccount = calendarOwner;
             if (TextUtils.isEmpty(mModel.mOrganizer)) {
                 mModel.mOrganizer = calendarOwner;
@@ -1166,7 +1162,30 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
             R.layout.calendars_spinner_item, cursor);
         mCalendarsSpinner.setAdapter(adapter);
         mCalendarsSpinner.setOnItemSelectedListener(this);
-        mCalendarsSpinner.setSelection(selection);
+        mCalendarsSpinner.setSelection(Math.max(0, selection));
+
+        if (selection < 0) {
+            if (mSaveAfterQueryComplete) {
+                mLoadingCalendarsDialog.cancel();
+                mSaveAfterQueryComplete = false;
+            }
+            CharSequence[] names = new CharSequence[cursor.getCount()];
+            for (int i = 0; i < names.length; i++) {
+                cursor.moveToPosition(i);
+                names[i] = cursor.getString(EditEventHelper.CALENDARS_INDEX_DISPLAY_NAME)
+                        + " (" + cursor.getString(EditEventHelper.CALENDARS_INDEX_OWNER_ACCOUNT) + ")";
+            }
+            Runnable cancel = () -> {
+                mDone.setDoneCode(Utils.DONE_REVERT);
+                mDone.run();
+            };
+            new MaterialAlertDialogBuilder(mActivity)
+                    .setTitle(R.string.source_choose_calendar)
+                    .setItems(names, (dialog, which) -> mCalendarsSpinner.setSelection(which))
+                    .setNegativeButton(android.R.string.cancel, (dialog, which) -> cancel.run())
+                    .setOnCancelListener(dialog -> cancel.run()).show();
+            return;
+        }
 
         if (mSaveAfterQueryComplete) {
             mLoadingCalendarsDialog.cancel();
@@ -1305,42 +1324,16 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
         return 0;
     }
 
-    // Find the calendar position in the cursor that matches calendar in
-    // preference
     private int findDefaultCalendarPosition(Cursor calendarsCursor) {
-        if (calendarsCursor.getCount() <= 0) {
-            return -1;
-        }
-
-        String defaultCalendar = Utils.getSharedPreference(
-                mActivity, GeneralPreferences.KEY_DEFAULT_CALENDAR, (String) null);
-
-        int calendarsOwnerIndex = calendarsCursor.getColumnIndexOrThrow(Calendars.OWNER_ACCOUNT);
-        int calendarNameIndex = calendarsCursor.getColumnIndexOrThrow(Calendars.CALENDAR_DISPLAY_NAME);
-        int accountNameIndex = calendarsCursor.getColumnIndexOrThrow(Calendars.ACCOUNT_NAME);
-        int accountTypeIndex = calendarsCursor.getColumnIndexOrThrow(Calendars.ACCOUNT_TYPE);
-        int position = 0;
-        calendarsCursor.moveToPosition(-1);
-        while (calendarsCursor.moveToNext()) {
-            String calendarOwner = calendarsCursor.getString(calendarsOwnerIndex);
-            String calendarName = calendarsCursor.getString(calendarNameIndex);
-            String currentCalendar = calendarOwner + "/" + calendarName;
-            if (defaultCalendar == null) {
-                // There is no stored default upon the first time running.  Use a primary
-                // calendar in this case.
-                if (calendarOwner != null &&
-                        calendarOwner.equals(calendarsCursor.getString(accountNameIndex)) &&
-                        !CalendarContract.ACCOUNT_TYPE_LOCAL.equals(
-                                calendarsCursor.getString(accountTypeIndex))) {
-                    return position;
-                }
-            } else if (defaultCalendar.equals(currentCalendar)) {
-                // Found the default calendar.
-                return position;
+        long id = DefaultTargets.calendar(mActivity);
+        if (id > 0) {
+            int column = calendarsCursor.getColumnIndexOrThrow(Calendars._ID);
+            for (int i = 0; i < calendarsCursor.getCount(); i++) {
+                calendarsCursor.moveToPosition(i);
+                if (calendarsCursor.getLong(column) == id) return i;
             }
-            position++;
         }
-        return 0;
+        return calendarsCursor.getCount() == 1 ? 0 : -1;
     }
 
     private void updateAttendees(HashMap<String, Attendee> attendeesList) {

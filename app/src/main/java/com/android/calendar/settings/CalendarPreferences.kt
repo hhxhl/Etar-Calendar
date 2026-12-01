@@ -28,6 +28,7 @@ import android.provider.CalendarContract
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.android.calendar.Utils
+import com.android.calendar.DefaultTargets
 import com.android.calendar.alerts.channelId
 import com.android.calendar.icalendar.IcalExporter
 import com.android.calendar.persistence.ICalendarRepository
@@ -84,7 +85,9 @@ class CalendarPreferences : PreferenceFragmentCompat(), com.android.calendar.col
         val deletePreference = SourcePreferences.delete(context,
                 R.string.preferences_calendar_delete, R.string.preferences_calendar_delete_message,
                 R.string.preferences_calendar_delete_delete, R.string.preferences_calendar_delete_cancel) {
-            calendarRepository.deleteLocalCalendar(account.name, calendarId)
+            if (calendarRepository.deleteLocalCalendar(account.name, calendarId)) {
+                DefaultTargets.clearCalendar(context, calendarId)
+            }
             activity?.supportFragmentManager?.popBackStackImmediate()
         }
         val exportPreference = SourcePreferences.export(context,
@@ -109,6 +112,11 @@ class CalendarPreferences : PreferenceFragmentCompat(), com.android.calendar.col
         val localAccountInfoPreference = SourcePreferences.info(context, getString(R.string.preferences_list_add_offline_message))
 
         screen.addPreference(visiblePreference)
+        screen.addPreference(SourcePreferences.defaultTarget(context,
+            DefaultTargets.isCalendarAvailable(context, calendarId),
+            DefaultTargets.calendar(context) == calendarId) { checked ->
+            DefaultTargets.setCalendar(context, if (checked) calendarId else -1L)
+        })
 
         screen.addPreference(SourcePreferences.notifications(context, channelId(calendarId)))
 

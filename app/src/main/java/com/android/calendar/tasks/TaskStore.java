@@ -18,10 +18,12 @@ public final class TaskStore {
         if (instance == null) instance = new TaskStore(context.getApplicationContext());
         return instance;
     }
+    private final Context context;
     private final TaskDatabase database;
     private final TaskChangeDispatcher changes;
     private TaskStore(Context context) {
         Context appContext = context.getApplicationContext();
+        this.context = appContext;
         database = new TaskDatabase(appContext);
         changes = new TaskChangeDispatcher(appContext);
     }
@@ -149,6 +151,7 @@ public final class TaskStore {
         if (list == null || !list.isLocal()) return;
         List<Task> removed = tasks(id);
         if (getWritableDatabase().delete("tasklists","_id=?",new String[]{Long.toString(id)}) > 0) {
+            com.android.calendar.DefaultTargets.clearTaskList(context, id);
             for (Task task : removed) changes.dismiss(task.id);
             notifyChanged();
         }

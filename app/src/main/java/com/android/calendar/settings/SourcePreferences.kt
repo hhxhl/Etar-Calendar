@@ -22,6 +22,15 @@ internal object SourcePreferences {
             setTitle(titleRes)
         }
 
+    fun defaultTarget(context: Context, writable: Boolean, selected: Boolean,
+                      onChange: (Boolean) -> Unit) = MaterialSwitchPreference(context).apply {
+        isPersistent = false
+        setTitle(R.string.source_set_default)
+        isEnabled = writable
+        isChecked = selected
+        setOnPreferenceChangeListener { _, value -> onChange(value as Boolean); true }
+    }
+
     fun name(context: Context, key: String) = EditTextPreference(context).apply {
         this.key = key
         setTitle(R.string.preferences_calendar_display_name)

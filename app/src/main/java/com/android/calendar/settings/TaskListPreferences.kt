@@ -1,6 +1,7 @@
 package com.android.calendar.settings
 
 import android.os.Bundle
+import com.android.calendar.DefaultTargets
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.android.calendar.colorpicker.ColorPickerDialog
@@ -51,6 +52,11 @@ class TaskListPreferences : PreferenceFragmentCompat(), OnColorSelectedListener 
                 store.setListVisible(listId, value as Boolean)
                 true
             }
+        })
+
+        screen.addPreference(SourcePreferences.defaultTarget(context, list.isWritable(),
+            DefaultTargets.taskList(context) == listId) { checked ->
+            DefaultTargets.setTaskList(context, if (checked) listId else -1L)
         })
 
         screen.addPreference(SourcePreferences.notifications(context, TaskAlarmReceiver.CHANNEL,

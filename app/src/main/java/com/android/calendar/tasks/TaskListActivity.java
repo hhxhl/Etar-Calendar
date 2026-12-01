@@ -17,6 +17,7 @@ import android.widget.ImageView;
 import android.widget.CompoundButton;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import com.android.calendar.Utils;
+import com.android.calendar.DefaultTargets;
 import com.android.calendar.settings.SettingsActivity;
 import com.android.calendar.colorpicker.ColorPickerDialog;
 import com.android.calendar.timezonepicker.TimeZonePickerDialog;
@@ -209,14 +210,24 @@ public final class TaskListActivity extends AppCompatActivity {
             return;
         }
         ArrayList<String> names = new ArrayList<>();
-        int listPos = 0;
+        long preferred = task.listId > 0 ? task.listId : DefaultTargets.taskList(this);
+        int listPos = -1;
         for (int i = 0; i < available.size(); i++) {
             names.add(name(available.get(i)));
-            if (available.get(i).id == task.listId) listPos = i;
+            if (available.get(i).id == preferred) listPos = i;
         }
+        boolean chooseList = task.id == 0 && listPos < 0 && available.size() > 1;
+        listPos = Math.max(0, listPos);
         if (task.id == 0) task.listId = available.get(listPos).id;
         list.setAdapter(adapter(names));
         list.setSelection(listPos);
+        if (chooseList) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.source_choose_list)
+                    .setItems(names.toArray(new CharSequence[0]), (dialog, which) -> list.setSelection(which))
+                    .setNegativeButton(android.R.string.cancel, (dialog, which) -> finish())
+                    .setOnCancelListener(dialog -> finish()).show();
+        }
         list.setContentDescription(getString(R.string.tasks_lists));
         ((ImageView) form.findViewById(R.id.calendar_selector_group_icon)).setImageResource(R.drawable.ic_reminder_outline);
         View listColor = form.findViewById(R.id.calendar_selector_group_background);

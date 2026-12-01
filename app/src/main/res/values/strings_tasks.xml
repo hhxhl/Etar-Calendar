@@ -79,4 +79,7 @@
     <string name="tasks_export_list_summary">Export all tasks from this list to an .ics file</string>
     <string name="tasks_export_success">Task list exported successfully</string>
     <string name="tasks_export_error">Failed to export task list</string>
+    <string name="source_set_default">Set as default</string>
+    <string name="source_choose_calendar">Choose calendar</string>
+    <string name="source_choose_list">Choose task list</string>
 </resources>

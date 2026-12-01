@@ -268,6 +268,13 @@
             android:readPermission="${applicationId}.permission.READ_TASKS"
             android:writePermission="${applicationId}.permission.WRITE_TASKS" />
 
+        <provider android:name="com.android.calendar.DefaultTargetProvider"
+            android:authorities="${applicationId}.defaults"
+            android:exported="true">
+            <path-permission android:path="/calendar" android:readPermission="android.permission.READ_CALENDAR" />
+            <path-permission android:path="/tasklist" android:readPermission="${applicationId}.permission.READ_TASKS" />
+        </provider>
+
         <provider android:name="com.android.calendar.CalendarRecentSuggestionsProvider"
             android:exported="false"
             android:authorities="${applicationId}.CalendarRecentSuggestionsProvider" />
