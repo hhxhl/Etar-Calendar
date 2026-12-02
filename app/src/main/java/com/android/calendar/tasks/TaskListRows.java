@@ -38,6 +38,11 @@ final class TaskListRows {
 
     static List<Row> build(List<DatedItemsRepository.Item<TaskStore.Task>> items,
             LocalDate today, boolean showUndated, boolean showCompleted) {
+        return build(items, today, showUndated, showCompleted, null);
+    }
+
+    static List<Row> build(List<DatedItemsRepository.Item<TaskStore.Task>> items,
+            LocalDate today, boolean showUndated, boolean showCompleted, LocalDate target) {
         List<DatedItemsRepository.Item<TaskStore.Task>> pending = new ArrayList<>();
         List<DatedItemsRepository.Item<TaskStore.Task>> completed = new ArrayList<>();
         for (DatedItemsRepository.Item<TaskStore.Task> item : items) {
@@ -45,6 +50,14 @@ final class TaskListRows {
         }
         List<Row> rows = new ArrayList<>();
         appendDays(rows, pending, today, showUndated, true);
+        if (target != null && rows.stream().noneMatch(row -> row.kind == Kind.DATE && target.equals(row.day))) {
+            int index = rows.size();
+            for (int i = 0; i < rows.size(); i++) {
+                Row row = rows.get(i);
+                if (row.day != null && row.day.isAfter(target)) { index = i; break; }
+            }
+            rows.add(index, Row.date(target));
+        }
         if (pending.isEmpty() && completed.isEmpty()) rows.add(Row.section(Kind.EMPTY, 0));
         if (!completed.isEmpty()) {
             rows.add(Row.section(Kind.COMPLETED_TOGGLE, completed.size()));

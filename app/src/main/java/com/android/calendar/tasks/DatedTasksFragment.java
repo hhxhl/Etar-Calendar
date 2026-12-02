@@ -179,7 +179,8 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
         int offset=DatedListUi.topOffset(list);
         binding=true;
         rows.clear();
-        rows.addAll(TaskListRows.build(items, LocalDate.now(zone()), showUndated, showCompleted));
+        rows.addAll(TaskListRows.build(items, LocalDate.now(zone()), showUndated, showCompleted,
+                pendingScroll != null ? pendingScroll : topDay));
         adapter.notifyDataSetChanged();
         refreshItemState.reschedule();
         if(preservePosition && previousRow!=null) {
@@ -210,6 +211,12 @@ public final class DatedTasksFragment extends Fragment implements CalendarContro
 
     private void scrollTo(LocalDate target) {
         if(list==null)return;
+        boolean hasHeader = rows.stream().anyMatch(row -> row.kind == Kind.DATE && target.equals(row.day));
+        if (!hasHeader) {
+            pendingScroll = target;
+            render(loadedItems, false);
+            pendingScroll = null;
+        }
         int index=findDay(target);
         list.setSelectionFromTop(index,0);
         LocalDate actual=rows.isEmpty()?target:rows.get(index).day;

@@ -1014,9 +1014,9 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
     private void navigateToView(int viewType) {
         if (viewType == mCurrentView || ViewNavigation.itemForView(mNavigationView.getMenu(), viewType) == null) return;
         if (isTaskView(viewType)) {
-            Time today = new Time(mTimeZone);
-            today.set(System.currentTimeMillis());
-            mController.sendEvent(this, EventType.GO_TO, today, today, -1, viewType);
+            Time selected = new Time(mTimeZone);
+            selected.set(mController.getTime());
+            mController.sendEvent(this, EventType.GO_TO, selected, selected, -1, viewType);
         } else {
             switchToView(viewType);
         }
@@ -1340,7 +1340,7 @@ public class AllInOneActivity extends AbstractCalendarActivity implements EventH
             }
         };
 
-        long selection = java.time.LocalDate.now(java.time.ZoneId.of(mTimeZone))
+        long selection = java.time.Instant.ofEpochMilli(mController.getTime()).atZone(java.time.ZoneId.of(mTimeZone)).toLocalDate()
                 .atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli();
         MaterialDatePicker<Long> datePickerDialog = ItemDateTimePickers.date(this, selection);
 
