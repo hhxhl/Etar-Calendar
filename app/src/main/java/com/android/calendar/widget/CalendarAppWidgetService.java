@@ -336,7 +336,7 @@ public class CalendarAppWidgetService extends RemoteViewsService {
                     AppWidgetManager.INVALID_APPWIDGET_ID);
             for (int widgetId : active) {
                 if (requested == AppWidgetManager.INVALID_APPWIDGET_ID || requested == widgetId) {
-                    WidgetUpdates.requestStateRefresh(manager, widgetId, R.id.events_list);
+                    WidgetUpdates.sendTargetedRefresh(context, CalendarAppWidgetProvider.class, widgetId, true, true);
                 }
             }
         }

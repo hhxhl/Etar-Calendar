@@ -21,7 +21,6 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.widget.RemoteViews;
@@ -159,14 +158,35 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        WidgetUpdates.runAsync(goAsync(), () -> handleReceive(context.getApplicationContext(), intent));
+    }
+
+    private void handleReceive(Context context, Intent intent) {
         final String action = intent.getAction();
+        if (WidgetUpdates.ACTION_TARGETED_REFRESH.equals(action)) {
+            AppWidgetManager manager = AppWidgetManager.getInstance(context);
+            int requested = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,
+                    AppWidgetManager.INVALID_APPWIDGET_ID);
+            for (int id : manager.getAppWidgetIds(getComponentName(context))) {
+                if (id != requested) continue;
+                if (intent.getBooleanExtra(WidgetUpdates.EXTRA_STATE_ONLY, false)) {
+                    WidgetUpdates.markStateRefresh(id);
+                }
+                performUpdate(context, manager, new int[]{id}, false,
+                        intent.getBooleanExtra(WidgetUpdates.EXTRA_REFRESH_CONTENT, true));
+            }
+            return;
+        }
         if (getScheduledUpdateAction().equals(action)) {
             int requested = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,
                     AppWidgetManager.INVALID_APPWIDGET_ID);
             if (requested != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 AppWidgetManager manager = AppWidgetManager.getInstance(context);
                 for (int id : manager.getAppWidgetIds(getComponentName(context))) {
-                    if (id == requested) WidgetUpdates.requestStateRefresh(manager, id, getGridViewId());
+                    if (id == requested) {
+                        WidgetUpdates.markStateRefresh(id);
+                        performUpdate(context, manager, new int[]{id}, false, true);
+                    }
                 }
                 return;
             }
@@ -177,7 +197,9 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
                 || Intent.ACTION_DATE_CHANGED.equals(action)
                 || Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_LOCALE_CHANGED.equals(action)
-                || Intent.ACTION_CONFIGURATION_CHANGED.equals(action)) {
+                || Intent.ACTION_CONFIGURATION_CHANGED.equals(action)
+                || Intent.ACTION_BOOT_COMPLETED.equals(action)
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
 
             AppWidgetManager manager = AppWidgetManager.getInstance(context);
             performUpdate(context, manager, manager.getAppWidgetIds(getComponentName(context)),
@@ -225,7 +247,7 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
 
     void refreshSettings(Context context, AppWidgetManager manager, int widgetId,
             boolean contentChanged) {
-        performUpdate(context, manager, new int[]{widgetId}, false, contentChanged);
+        WidgetUpdates.sendTargetedRefresh(context, getClass(), widgetId, contentChanged, false);
     }
 
     private void performUpdate(Context context, AppWidgetManager appWidgetManager,
@@ -251,7 +273,10 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
                 Utils.getTimeZone(context, null), firstDayOfWeek);
 
         for (int appWidgetId : appWidgetIds) {
-            if (!WidgetUtils.canUpdateWidget(context, appWidgetId)) continue;
+            if (!WidgetUtils.canUpdateWidget(context, appWidgetId)) {
+                android.util.Log.w("GridWidget", "Widget refresh skipped: not configured id=" + appWidgetId);
+                continue;
+            }
             Bundle options = appWidgetManager.getAppWidgetOptions(appWidgetId);
             int gridHeightPx = calculateGridHeightPxFromOptions(context, options);
 
@@ -261,10 +286,9 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
                     || !Integer.valueOf(gridHeightPx).equals(sGridHeights.get(appWidgetId));
             boolean headerChanged = full || !headerKey.equals(sHeaders.get(appWidgetId));
             boolean backgroundChanged = full || !backgroundKey.equals(sBackgrounds.get(appWidgetId));
-            if (!headerChanged && !backgroundChanged) {
-                if (refreshContent) WidgetUpdates.requestDataRefresh(appWidgetManager, appWidgetId, getGridViewId());
-                continue;
-            }
+            if (!headerChanged && !backgroundChanged && !refreshContent) continue;
+            // Render the whole widget with the current collection in one submission.
+            headerChanged = backgroundChanged = true;
 
             RemoteViews views = new RemoteViews(context.getPackageName(), getWidgetLayoutId());
 
@@ -288,25 +312,22 @@ abstract class BaseGridWidgetProvider extends AppWidgetProvider {
                 WidgetUtils.applyWidgetBackground(context, views, appWidgetId);
             }
 
-            if (full) {
-                Intent serviceIntent = new Intent(context, getServiceClass());
-                serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
-                serviceIntent.putExtra(EXTRA_GRID_AVAILABLE_HEIGHT_PX, gridHeightPx);
-                // Keep adapter identity stable for the same widget and dimensions.
-                serviceIntent.setData(Uri.parse(serviceIntent.toUri(Intent.URI_INTENT_SCHEME)));
-                views.setRemoteAdapter(getGridViewId(), serviceIntent);
+            try {
+                RemoteViews.RemoteCollectionItems items = WidgetCollectionRenderer.grid(
+                        context, appWidgetId, gridHeightPx, getServiceClass());
+                views.setRemoteAdapter(getGridViewId(), items);
                 views.setPendingIntentTemplate(getGridViewId(), getLaunchPendingIntentTemplate(context));
                 views.setOnClickPendingIntent(R.id.grid_widget_settings,
                         WidgetUtils.getMenuPendingIntent(context, appWidgetId));
                 appWidgetManager.updateAppWidget(appWidgetId, views);
-            } else {
-                appWidgetManager.partiallyUpdateAppWidget(appWidgetId, views);
-            }
-            sHeaders.put(appWidgetId, headerKey);
-            sBackgrounds.put(appWidgetId, backgroundKey);
-            sGridHeights.put(appWidgetId, gridHeightPx);
-            if (full || refreshContent) {
-                WidgetUpdates.requestDataRefresh(appWidgetManager, appWidgetId, getGridViewId());
+                sHeaders.put(appWidgetId, headerKey);
+                sBackgrounds.put(appWidgetId, backgroundKey);
+                sGridHeights.put(appWidgetId, gridHeightPx);
+                android.util.Log.i("GridWidget", "Widget updated id=" + appWidgetId
+                        + " date=" + today + " rows=" + items.getItemCount());
+            } catch (RuntimeException error) {
+                android.util.Log.e("GridWidget", "Widget update failed id=" + appWidgetId
+                        + " date=" + today, error);
             }
         }
 

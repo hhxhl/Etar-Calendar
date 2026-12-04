@@ -32,7 +32,6 @@ import android.util.Log;
 import android.widget.RemoteViews;
 
 import com.android.calendar.Utils;
-import com.android.calendar.calendarcommon2.Time;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -130,16 +129,35 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
      */
     @Override
     public void onReceive(Context context, Intent intent) {
+        // Database reads and collection rendering must not block the receiver's main thread.
+        WidgetUpdates.runAsync(goAsync(), () -> handleReceive(context.getApplicationContext(), intent));
+    }
+
+    private void handleReceive(Context context, Intent intent) {
         // Handle calendar-specific updates ourselves because they might be
         // coming in without extras, which AppWidgetProvider then blocks.
         final String action = intent.getAction();
         if (LOGD)
             Log.d(TAG, "AppWidgetProvider got the intent: " + intent);
-        if (WidgetUpdates.getWidgetUpdateAction(context).equals(action)
+        if (WidgetUpdates.ACTION_TARGETED_REFRESH.equals(action)) {
+            AppWidgetManager manager = AppWidgetManager.getInstance(context);
+            int requested = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,
+                    AppWidgetManager.INVALID_APPWIDGET_ID);
+            for (int id : manager.getAppWidgetIds(getComponentName(context))) {
+                if (id != requested) continue;
+                if (intent.getBooleanExtra(WidgetUpdates.EXTRA_STATE_ONLY, false)) {
+                    WidgetUpdates.markStateRefresh(id);
+                }
+                performUpdate(context, manager, new int[]{id}, null, false,
+                        intent.getBooleanExtra(WidgetUpdates.EXTRA_REFRESH_CONTENT, true));
+            }
+        } else if (WidgetUpdates.getWidgetUpdateAction(context).equals(action)
                 || Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action)
                 || Intent.ACTION_DATE_CHANGED.equals(action)
-                || Intent.ACTION_LOCALE_CHANGED.equals(action)) {
+                || Intent.ACTION_LOCALE_CHANGED.equals(action)
+                || Intent.ACTION_BOOT_COMPLETED.equals(action)
+                || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
             if (!isWidgetSupported(context)) {
                 return;
             }
@@ -206,7 +224,7 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
      */
     void refreshSettings(Context context, AppWidgetManager manager, int widgetId,
             boolean contentChanged) {
-        performUpdate(context, manager, new int[]{widgetId}, null, false, contentChanged);
+        WidgetUpdates.sendTargetedRefresh(context, CalendarAppWidgetProvider.class, widgetId, contentChanged, false);
     }
 
     private void performUpdate(Context context,
@@ -225,17 +243,18 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
         if (appWidgetIds == null || appWidgetIds.length == 0) return;
         // Launch over to service so it can perform update
         for (int appWidgetId : appWidgetIds) {
-            if (!WidgetUtils.canUpdateWidget(context, appWidgetId)) continue;
+            if (!WidgetUtils.canUpdateWidget(context, appWidgetId)) {
+                Log.w(TAG, "Widget refresh skipped: not configured id=" + appWidgetId);
+                continue;
+            }
             if (LOGD) Log.d(TAG, "Building widget update...");
             boolean full = forceFull || !sHeaders.containsKey(appWidgetId)
                     || !sBackgrounds.containsKey(appWidgetId)
                     || !sGeometry.containsKey(appWidgetId);
             // Calendar header
-            Time time = new Time(Utils.getTimeZone(context, null));
-            time.set(System.currentTimeMillis());
-            long millis = time.toMillis();
-            java.time.LocalDate today = java.time.Instant.ofEpochMilli(millis)
-                    .atZone(java.time.ZoneId.of(Utils.getTimeZone(context, null))).toLocalDate();
+            long millis = System.currentTimeMillis();
+            java.time.ZoneId zone = java.time.ZoneId.of(Utils.getTimeZone(context, null));
+            java.time.LocalDate today = java.time.Instant.ofEpochMilli(millis).atZone(zone).toLocalDate();
             java.util.Locale locale = context.getResources().getConfiguration().getLocales().get(0);
             String weekday = "zh".equals(locale.getLanguage())
                     ? "周" + "一二三四五六日".charAt(today.getDayOfWeek().getValue() - 1)
@@ -271,13 +290,9 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
             boolean headerChanged = full || !headerKey.equals(sHeaders.get(appWidgetId));
             boolean backgroundChanged = full || !backgroundKey.equals(sBackgrounds.get(appWidgetId));
 
-            // Normal event changes must not reapply the widget shell or its background.
-            if (!headerChanged && !backgroundChanged && !geometryChanged) {
-                if (refreshContent) {
-                    WidgetUpdates.requestDataRefresh(appWidgetManager, appWidgetId, R.id.events_list);
-                }
-                continue;
-            }
+            // Submit the complete shell and collection together. Ignore unchanged host option broadcasts.
+            if (!headerChanged && !backgroundChanged && !geometryChanged && !refreshContent) continue;
+            headerChanged = backgroundChanged = geometryChanged = true;
             RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.appwidget);
             if (headerChanged) {
                 views.setTextViewText(R.id.date, String.valueOf(today.getDayOfMonth()));
@@ -322,26 +337,20 @@ public class CalendarAppWidgetProvider extends AppWidgetProvider {
                 views.setViewPadding(R.id.widget_area, horizontalPadding, verticalPadding,
                         horizontalPadding, verticalPadding);
             }
-            if (full) {
-                Intent updateIntent = new Intent(context, CalendarAppWidgetService.class);
-                updateIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
-                if (changedEventIds != null) {
-                    updateIntent.putExtra(EXTRA_EVENT_IDS, changedEventIds);
-                }
-                updateIntent.setData(Uri.parse(updateIntent.toUri(Intent.URI_INTENT_SCHEME)));
-                views.setRemoteAdapter(R.id.events_list, updateIntent);
+            try {
+                RemoteViews.RemoteCollectionItems items = WidgetCollectionRenderer.agenda(context, appWidgetId);
+                views.setRemoteAdapter(R.id.events_list, items);
                 views.setOnClickPendingIntent(R.id.iv_settings,
                         WidgetUtils.getMenuPendingIntent(context, appWidgetId));
                 views.setPendingIntentTemplate(R.id.events_list, getLaunchPendingIntentTemplate(context));
                 appWidgetManager.updateAppWidget(appWidgetId, views);
-            } else {
-                appWidgetManager.partiallyUpdateAppWidget(appWidgetId, views);
-            }
-            sHeaders.put(appWidgetId, headerKey);
-            sBackgrounds.put(appWidgetId, backgroundKey);
-            sGeometry.put(appWidgetId, geometryKey);
-            if (full || geometryChanged || refreshContent) {
-                WidgetUpdates.requestDataRefresh(appWidgetManager, appWidgetId, R.id.events_list);
+                sHeaders.put(appWidgetId, headerKey);
+                sBackgrounds.put(appWidgetId, backgroundKey);
+                sGeometry.put(appWidgetId, geometryKey);
+                Log.i(TAG, "Widget updated id=" + appWidgetId + " date=" + today
+                        + " zone=" + zone + " rows=" + items.getItemCount());
+            } catch (RuntimeException error) {
+                Log.e(TAG, "Widget update failed id=" + appWidgetId + " date=" + today, error);
             }
         }
         scheduleHeaderUpdate(context);
