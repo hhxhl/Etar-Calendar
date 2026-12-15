@@ -39,7 +39,7 @@ final class EventReminderOperations {
         for (ReminderEntry reminder : reminders) {
             ContentValues values = new ContentValues();
             values.put(Reminders.MINUTES, reminder.getMinutes());
-            values.put(Reminders.METHOD, reminder.getMethod());
+            values.put(Reminders.METHOD, reminder.getMethodForSave());
             if (backReference == null) values.put(Reminders.EVENT_ID, eventId);
             ContentProviderOperation.Builder insert =
                     ContentProviderOperation.newInsert(Reminders.CONTENT_URI).withValues(values);

@@ -653,11 +653,7 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
         if (mCalendarsCursor.moveToPosition(calendarCursorPosition)) {
             String calendarOwner = mCalendarsCursor.getString(
                     EditEventHelper.CALENDARS_INDEX_OWNER_ACCOUNT);
-            mModel.mOwnerAccount = calendarOwner;
-            if (TextUtils.isEmpty(mModel.mOrganizer)) {
-                mModel.mOrganizer = calendarOwner;
-            }
-            mModel.mIsOrganizer = calendarOwner.equalsIgnoreCase(mModel.mOrganizer);
+            mModel.setCalendarOwner(calendarOwner);
             mModel.mCalendarId = mCalendarsCursor.getLong(EditEventHelper.CALENDARS_INDEX_ID);
         }
 
@@ -1495,13 +1491,17 @@ public class EditEventView implements View.OnClickListener, DialogInterface.OnCa
         }
 
         if (mModel.mId != -1 && !CalendarItemAccess.canModifyEvent(mModel)) return;
+        boolean inheritedColor = mModel.usesCalendarColor();
         mModel.mCalendarId = c.getLong(EditEventHelper.CALENDARS_INDEX_ID);
         EditEventHelper.setModelFromCalendarCursor(mModel, c, mActivity);
         // ensure model is up to date so that reminders don't get lost on calendar change
         fillModelFromUI();
 
-        // try to find the event color in the new calendar, remove it otherwise
-        if (mModel.isEventColorInitialized() && mModel.getCalendarEventColors() != null) {
+        // Keep inherited colors tied to the new calendar, even when its palette
+        // happens to contain the old calendar color as a custom option.
+        if (inheritedColor) {
+            mModel.setEventColor(mModel.getCalendarColor());
+        } else if (mModel.isEventColorInitialized() && mModel.getCalendarEventColors() != null) {
             Arrays.stream(mModel.getCalendarEventColors())
                     .filter(color -> color == mModel.getEventColor())
                     .findFirst()

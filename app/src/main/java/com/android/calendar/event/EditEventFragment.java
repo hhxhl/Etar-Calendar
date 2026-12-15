@@ -575,7 +575,6 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
         intent.putExtra(Events.TITLE, source.mTitle);
         intent.putExtra(Events.DESCRIPTION, source.mDescription);
         intent.putExtra(Events.EVENT_LOCATION, source.mLocation);
-        intent.putExtra(Events.ORGANIZER, source.mOrganizer);
         intent.putExtra(Events.RRULE, source.mRrule);
         intent.putExtra(Events.ACCESS_LEVEL, source.mAccessLevel);
         intent.putExtra(Events.AVAILABILITY, source.mAvailability);
@@ -585,11 +584,11 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
         intent.putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, mBegin);
         intent.putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, mEnd);
         intent.putExtra(EditEventActivity.EXTRA_EVENT_REMINDERS, source.mReminders);
-        intent.putExtra(EditEventActivity.EXTRA_EVENT_COLOR, source.getEventColor());
+        if (source.isEventColorInitialized() && !source.usesCalendarColor()) {
+            intent.putExtra(EditEventActivity.EXTRA_EVENT_COLOR, source.getEventColor());
+        }
         intent.putExtra(ExtendedProperty.URL, source.mUrl);
-        ArrayList<String> emails = new ArrayList<>();
-        for (Attendee attendee : source.mAttendeesList.values()) if (!TextUtils.isEmpty(attendee.mEmail)) emails.add(attendee.mEmail);
-        intent.putExtra(Intent.EXTRA_EMAIL, TextUtils.join(",", emails));
+        intent.putExtra(Intent.EXTRA_EMAIL, TextUtils.join(",", source.guestEmailsForDuplicate()));
         startActivity(intent);
     }
 
@@ -1048,11 +1047,9 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
                             if (relationship == Attendees.RELATIONSHIP_ORGANIZER) {
                                 if (email != null) {
                                     mModel.mOrganizer = email;
-                                    mModel.mIsOrganizer = mModel.mOwnerAccount
-                                            .equalsIgnoreCase(email);
+                                    mModel.mIsOrganizer = email.equalsIgnoreCase(mModel.mOwnerAccount);
                                     mOriginalModel.mOrganizer = email;
-                                    mOriginalModel.mIsOrganizer = mOriginalModel.mOwnerAccount
-                                            .equalsIgnoreCase(email);
+                                    mOriginalModel.mIsOrganizer = email.equalsIgnoreCase(mOriginalModel.mOwnerAccount);
                                 }
 
                                 if (TextUtils.isEmpty(name)) {

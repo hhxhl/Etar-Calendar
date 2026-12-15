@@ -621,8 +621,8 @@ public class EditEventHelper {
                     }
                     ops.add(b.build());
                 }
-            } else {
-                // User is NOT the organizer.
+            } else if (!model.mAttendeesList.isEmpty()) {
+                // Do not synthesize an invitation when the guest list is empty.
                 if (!TextUtils.isEmpty(model.mOrganizer) && Utils.isValidEmail(model.mOrganizer)
                         && !model.mOrganizer.equalsIgnoreCase(ownerEmail)) {
                     values.clear();
@@ -1266,7 +1266,7 @@ public class EditEventHelper {
         model.mOriginalId = cursor.getLong(EVENT_INDEX_ORIGINAL_ID);
         model.mOriginalTime = cursor.getLong(EVENT_INDEX_ORIGINAL_INSTANCE_TIME);
         model.mOrganizer = cursor.getString(EVENT_INDEX_ORGANIZER);
-        model.mIsOrganizer = model.mOwnerAccount.equalsIgnoreCase(model.mOrganizer);
+        model.mIsOrganizer = model.mOwnerAccount != null && model.mOwnerAccount.equalsIgnoreCase(model.mOrganizer);
         model.mGuestsCanModify = cursor.getInt(EVENT_INDEX_GUESTS_CAN_MODIFY) != 0;
 
         int rawEventColor;
@@ -1430,6 +1430,9 @@ public class EditEventHelper {
             } else {
                 values.put(Events.EVENT_COLOR_KEY, model.getEventColorKey());
             }
+        } else if (model.mId != -1) {
+            // An unsupported color was dropped when the calendar changed.
+            values.put(Events.EVENT_COLOR_KEY, NO_EVENT_COLOR);
         }
         return values;
     }

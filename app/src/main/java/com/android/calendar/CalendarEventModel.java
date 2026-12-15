@@ -218,6 +218,22 @@ public class CalendarEventModel implements Serializable {
         }
     }
 
+    /** Move an owner-organized event with its calendar, preserving third-party organizers. */
+    public void setCalendarOwner(String owner) {
+        if (mOrganizer == null || mOrganizer.isEmpty()
+                || (mOrganizer.equalsIgnoreCase(mOwnerAccount)
+                        && !mOrganizer.equalsIgnoreCase(owner))) {
+            mOrganizer = owner;
+            mOrganizerDisplayName = owner;
+        }
+        mOwnerAccount = owner;
+        mIsOrganizer = owner != null && owner.equalsIgnoreCase(mOrganizer);
+    }
+
+    public boolean usesCalendarColor() {
+        return mEventColorInitialized && mCalendarColorInitialized && mEventColor == mCalendarColor;
+    }
+
     public boolean isValid() {
         if (mCalendarId == -1) {
             return false;
@@ -330,6 +346,18 @@ public class CalendarEventModel implements Serializable {
 
     public void removeAttendee(Attendee attendee) {
         mAttendeesList.remove(attendee.identifierKey());
+    }
+
+    /** An organizer or calendar owner can have a separate attendee row. */
+    public ArrayList<String> guestEmailsForDuplicate() {
+        ArrayList<String> guests = new ArrayList<>();
+        for (Attendee attendee : mAttendeesList.values()) {
+            String email = attendee.mEmail;
+            if (email == null || email.isEmpty() || email.equalsIgnoreCase(mOrganizer)
+                    || email.equalsIgnoreCase(mOwnerAccount)) continue;
+            guests.add(email);
+        }
+        return guests;
     }
 
     public String getAttendeesString() {
@@ -935,12 +963,17 @@ public class CalendarEventModel implements Serializable {
          * @param minutes Number of minutes before the start of the event that the alert will fire.
          */
         public static ReminderEntry valueOf(int minutes) {
-            return valueOf(minutes, Reminders.METHOD_DEFAULT);
+            return valueOf(minutes, Reminders.METHOD_ALERT);
+        }
+
+        /** Provider rows need an explicit alert for legacy default reminders. */
+        public int getMethodForSave() {
+            return mMethod == Reminders.METHOD_DEFAULT ? Reminders.METHOD_ALERT : mMethod;
         }
 
         @Override
         public int hashCode() {
-            return mMinutes * 10 + mMethod;
+            return mMinutes * 10 + getMethodForSave();
         }
 
         @Override
@@ -961,9 +994,7 @@ public class CalendarEventModel implements Serializable {
             // Treat ALERT and DEFAULT as equivalent.  This is useful during the "has anything
             // "changed" test, so that if DEFAULT is present, but we don't change anything,
             // the internal conversion of DEFAULT to ALERT doesn't force a database update.
-            return re.mMethod == mMethod ||
-                    (re.mMethod == Reminders.METHOD_DEFAULT && mMethod == Reminders.METHOD_ALERT) ||
-                    (re.mMethod == Reminders.METHOD_ALERT && mMethod == Reminders.METHOD_DEFAULT);
+            return re.getMethodForSave() == getMethodForSave();
         }
 
         @Override
@@ -980,10 +1011,7 @@ public class CalendarEventModel implements Serializable {
             if (re.mMinutes != mMinutes) {
                 return re.mMinutes - mMinutes;
             }
-            if (re.mMethod != mMethod) {
-                return mMethod - re.mMethod;
-            }
-            return 0;
+            return Integer.compare(getMethodForSave(), re.getMethodForSave());
         }
 
         /** Returns the minutes. */
