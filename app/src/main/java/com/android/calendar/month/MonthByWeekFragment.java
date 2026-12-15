@@ -42,7 +42,6 @@ import android.widget.AbsListView.OnScrollListener;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.FragmentManager;
 import androidx.loader.app.LoaderManager;
-import androidx.loader.content.CursorLoader;
 import androidx.loader.content.Loader;
 
 import com.android.calendar.CalendarController;
@@ -50,15 +49,12 @@ import com.android.calendar.CalendarController.EventInfo;
 import com.android.calendar.CalendarController.EventType;
 import com.android.calendar.CalendarController.ViewType;
 import com.android.calendar.theme.DynamicThemeKt;
-import com.android.calendar.Event;
 import com.android.calendar.Utils;
 import com.android.calendar.event.CreateEventDialogFragment;
 import com.android.calendar.calendarcommon2.Time;
 
-import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
-import java.util.List;
 
 import ws.xsoh.etar.R;
 
@@ -105,7 +101,7 @@ public class MonthByWeekFragment extends SimpleDayPickerFragment implements
     protected int mFirstLoadedJulianDay;
     protected int mLastLoadedJulianDay;
     private CreateEventDialogFragment mEventDialog;
-    private CursorLoader mLoader;
+    private MonthEventLoader mLoader;
     private Uri mEventUri;
     private volatile boolean mShouldLoad = true;
     private final Runnable mUpdateLoader = new Runnable() {
@@ -118,14 +114,8 @@ public class MonthByWeekFragment extends SimpleDayPickerFragment implements
                 // Stop any previous loads while we update the uri
                 stopLoader();
 
-                // Invalidate before restarting, and only when the requested range changes.
-                // CursorLoader retains its own content-change flag while stopped.
-                Uri nextUri = updateUri();
-                if (!nextUri.equals(mLoader.getUri())) {
-                    mLoader.setUri(nextUri);
-                    mLoader.onContentChanged();
-                }
-                mEventUri = nextUri;
+                mEventUri = updateUri();
+                mLoader.setQuery(monthQuery());
                 mLoader.startLoading();
                 if (Log.isLoggable(TAG, Log.DEBUG)) {
                     Log.d(TAG, "Started loader with uri: " + mEventUri);
@@ -141,7 +131,7 @@ public class MonthByWeekFragment extends SimpleDayPickerFragment implements
         @Override
         public void run() {
             if (!mIsDetached) {
-                mLoader = (CursorLoader) LoaderManager.getInstance(MonthByWeekFragment.this)
+                mLoader = (MonthEventLoader) LoaderManager.getInstance(MonthByWeekFragment.this)
                         .initLoader(0, null, MonthByWeekFragment.this);
             }
         }
@@ -203,19 +193,9 @@ public class MonthByWeekFragment extends SimpleDayPickerFragment implements
         return builder.build();
     }
 
-    // Extract range of julian days from URI
-    private void updateLoadedDays() {
-        List<String> pathSegments = mEventUri.getPathSegments();
-        int size = pathSegments.size();
-        if (size <= 2) {
-            return;
-        }
-        long first = Long.parseLong(pathSegments.get(size - 2));
-        long last = Long.parseLong(pathSegments.get(size - 1));
-        mTempTime.set(first);
-        mFirstLoadedJulianDay = Time.getJulianDay(first, mTempTime.getGmtOffset());
-        mTempTime.set(last);
-        mLastLoadedJulianDay = Time.getJulianDay(last, mTempTime.getGmtOffset());
+    private MonthEventLoader.Query monthQuery() {
+        return new MonthEventLoader.Query(mEventUri, mFirstLoadedJulianDay,
+                mLastLoadedJulianDay, updateWhere());
     }
 
     protected String updateWhere() {
@@ -328,7 +308,7 @@ public class MonthByWeekFragment extends SimpleDayPickerFragment implements
             if (mShowCalendarControls) {
                 mListView.postDelayed(mLoadingRunnable, mEventsLoadingDelay);
             } else {
-                mLoader = (CursorLoader) LoaderManager.getInstance(MonthByWeekFragment.this)
+                mLoader = (MonthEventLoader) LoaderManager.getInstance(MonthByWeekFragment.this)
                         .initLoader(0, null, this);
             }
         }
@@ -353,28 +333,13 @@ public class MonthByWeekFragment extends SimpleDayPickerFragment implements
     @NonNull
     @Override
     public Loader<Cursor> onCreateLoader(int id, Bundle args) {
-        CursorLoader loader;
+        MonthEventLoader loader;
         synchronized (mUpdateLoader) {
             mFirstLoadedJulianDay =
                     Time.getJulianDay(mSelectedDay.toMillis(), mSelectedDay.getGmtOffset())
                     - (mNumWeeks * 7 / 2);
             mEventUri = updateUri();
-            String where = updateWhere();
-
-            loader = new CursorLoader(
-                    requireActivity(), mEventUri, Event.EVENT_PROJECTION, where,
-                    null /* WHERE_CALENDARS_SELECTED_ARGS */, INSTANCES_SORT_ORDER) {
-                @Override public Cursor loadInBackground() {
-                    if (!Utils.isCalendarPermissionGranted(getContext(), false))
-                        return new android.database.MatrixCursor(Event.EVENT_PROJECTION, 0);
-                    try {
-                        return super.loadInBackground();
-                    } catch (SecurityException denied) {
-                        if (Utils.isCalendarPermissionGranted(getContext(), false)) throw denied;
-                        return new android.database.MatrixCursor(Event.EVENT_PROJECTION, 0);
-                    }
-                }
-            };
+            loader = new MonthEventLoader(requireActivity(), monthQuery(), INSTANCES_SORT_ORDER);
             loader.setUpdateThrottle(LOADER_THROTTLE_DELAY);
         }
         if (Log.isLoggable(TAG, Log.DEBUG)) {
@@ -394,8 +359,7 @@ public class MonthByWeekFragment extends SimpleDayPickerFragment implements
         boolean prevHideDeclined = mHideDeclined;
         mHideDeclined = Utils.getHideDeclinedEvents(mContext);
         if (prevHideDeclined != mHideDeclined && mLoader != null) {
-            mLoader.setSelection(updateWhere());
-            mLoader.onContentChanged();
+            mLoader.setFilter(updateWhere());
         }
         mDaysPerWeek = Utils.getMDaysPerWeek(mContext);
         updateHeader();
@@ -408,25 +372,13 @@ public class MonthByWeekFragment extends SimpleDayPickerFragment implements
     @Override
     public void onLoadFinished(@NonNull Loader<Cursor> loader, Cursor data) {
         synchronized (mUpdateLoader) {
-            if (Log.isLoggable(TAG, Log.DEBUG)) {
-                Log.d(TAG, "Found " + data.getCount() + " cursor entries for uri " + mEventUri);
-            }
-            CursorLoader cLoader = (CursorLoader) loader;
-            if (mEventUri == null) {
-                mEventUri = cLoader.getUri();
-                updateLoadedDays();
-            }
-            if (cLoader.getUri().compareTo(mEventUri) != 0) {
-                // We've started a new query since this loader ran so ignore the
-                // result
-                return;
-            }
-            ArrayList<Event> events = new ArrayList<Event>();
-            Event.buildEventsFromCursor(
-                    events, data, mContext, mFirstLoadedJulianDay, mLastLoadedJulianDay);
-            com.android.calendar.tasks.TaskCalendarProjection.append(mContext, events, mFirstLoadedJulianDay, mLastLoadedJulianDay);
+            if (!(data instanceof MonthEventLoader.Result result)
+                    || !((MonthEventLoader) loader).isCurrent(result)) return;
+            mEventUri = result.query.uri();
+            mFirstLoadedJulianDay = result.query.firstDay();
+            mLastLoadedJulianDay = result.query.lastDay();
             ((MonthByWeekAdapter) mAdapter).setEvents(mFirstLoadedJulianDay,
-                    mLastLoadedJulianDay - mFirstLoadedJulianDay + 1, events);
+                    mLastLoadedJulianDay - mFirstLoadedJulianDay + 1, result.events);
         }
     }
 

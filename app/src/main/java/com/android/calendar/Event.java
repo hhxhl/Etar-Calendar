@@ -112,8 +112,6 @@ public class Event implements Cloneable {
     private static final int PROJECTION_ORGANIZER_INDEX = 18;
     private static final int PROJECTION_GUESTS_CAN_INVITE_OTHERS_INDEX = 19;
     private static final int PROJECTION_DISPLAY_AS_ALLDAY = 20;
-    private static String mNoTitleString;
-    private static int mNoColorColor;
 
 
     public long id;
@@ -309,13 +307,13 @@ public class Event implements Cloneable {
         }
 
         Resources res = context.getResources();
-        mNoTitleString = res.getString(R.string.no_title_label);
-        mNoColorColor = res.getColor(R.color.event_center);
+        String noTitle = res.getString(R.string.no_title_label);
+        int noColor = res.getColor(R.color.event_center);
         // Sort events in two passes so we ensure the allday and standard events
         // get sorted in the correct order
         cEvents.moveToPosition(-1);
         while (cEvents.moveToNext()) {
-            Event e = generateEventFromCursor(cEvents, context);
+            Event e = generateEventFromCursor(cEvents, noTitle, noColor);
             if (e.startDay > endDay || e.endDay < startDay) {
                 continue;
             }
@@ -327,7 +325,7 @@ public class Event implements Cloneable {
      * @param cEvents Cursor pointing at event
      * @return An event created from the cursor
      */
-    private static Event generateEventFromCursor(Cursor cEvents, Context context) {
+    private static Event generateEventFromCursor(Cursor cEvents, String noTitle, int noColor) {
         Event e = new Event();
 
         e.id = cEvents.getLong(PROJECTION_EVENT_ID_INDEX);
@@ -338,14 +336,14 @@ public class Event implements Cloneable {
         e.guestsCanModify = cEvents.getInt(PROJECTION_GUESTS_CAN_INVITE_OTHERS_INDEX) != 0;
 
         if (e.title == null || e.title.length() == 0) {
-            e.title = mNoTitleString;
+            e.title = noTitle;
         }
 
         if (!cEvents.isNull(PROJECTION_COLOR_INDEX)) {
             // Read the color from the database
             e.color = cEvents.getInt(PROJECTION_COLOR_INDEX);
         } else {
-            e.color = mNoColorColor;
+            e.color = noColor;
         }
 
         long eStart = cEvents.getLong(PROJECTION_BEGIN_INDEX);
