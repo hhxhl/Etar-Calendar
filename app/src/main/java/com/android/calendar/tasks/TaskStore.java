@@ -283,16 +283,25 @@ public final class TaskStore {
         return datedTasks(from, until, utcFrom, utcUntil, null);
     }
     public List<Task> datedTasks(long from,long until,long utcFrom,long utcUntil, android.os.CancellationSignal signal) {
+        return queryDatedTasks(getReadableDatabase(), from, until, utcFrom, utcUntil, signal);
+    }
+
+    static List<Task> queryDatedTasks(SQLiteDatabase db, long from, long until,
+            long utcFrom, long utcUntil, android.os.CancellationSignal signal) {
         ArrayList<Task> result=new ArrayList<>();
         // Query overlapping ranges as well as isolated display points.
+        // rawQuery binds String[] as TEXT. COALESCE has no column affinity, so
+        // explicitly compare its millisecond value with integer bounds.
+        String pointInWindow = DISPLAY_TIME + ">=CAST(? AS INTEGER) AND "
+                + DISPLAY_TIME + "<CAST(? AS INTEGER)";
         String where=" AND ((t.dtstart IS NOT NULL AND t.due IS NOT NULL"
                 + " AND ((t.is_allday=0 AND t.dtstart<?) OR (t.is_allday=1 AND t.dtstart<?))"
                 + " AND ((t.is_allday=0 AND t.due>=?) OR (t.is_allday=1 AND t.due>=?)))"
                 + " OR ((t.dtstart IS NULL OR t.due IS NULL)"
-                + " AND (("+DISPLAY_ALL_DAY+"=0 AND "+DISPLAY_TIME+">=? AND "+DISPLAY_TIME+"<?)"
-                + " OR ("+DISPLAY_ALL_DAY+"=1 AND "+DISPLAY_TIME+">=? AND "+DISPLAY_TIME+"<?))))"
+                + " AND (("+DISPLAY_ALL_DAY+"=0 AND "+pointInWindow+")"
+                + " OR ("+DISPLAY_ALL_DAY+"=1 AND "+pointInWindow+"))))"
                 + " AND l.visible=1";
-        try(Cursor c=getReadableDatabase().rawQuery(SELECT+where+" ORDER BY "+DISPLAY_TIME+",t._id",
+        try(Cursor c=db.rawQuery(SELECT+where+" ORDER BY "+DISPLAY_TIME+",t._id",
                 new String[]{Long.toString(until),Long.toString(utcUntil),Long.toString(from),Long.toString(utcFrom),
                         Long.toString(from),Long.toString(until),Long.toString(utcFrom),Long.toString(utcUntil)}, signal)){
             while(c.moveToNext()) {
