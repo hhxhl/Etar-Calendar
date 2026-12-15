@@ -35,7 +35,7 @@ import com.android.calendar.widget.CalendarAppWidgetModel.DayInfo;
 import com.android.calendar.widget.CalendarAppWidgetModel.EventInfo;
 import com.android.calendar.widget.CalendarAppWidgetModel.RowInfo;
 import com.android.calendar.calendarcommon2.Time;
-
+import java.time.ZoneId;
 
 import ws.xsoh.etar.R;
 
@@ -105,24 +105,9 @@ public class CalendarAppWidgetService extends RemoteViewsService {
             return model;
         }
 
-        private static long getNextMidnightTimeMillis(String timezone) {
-            Time time = new Time();
-            time.set(System.currentTimeMillis());
-            time.setDay(time.getDay() + 1);
-            time.setHour(0);
-            time.setMinute(0);
-            time.setSecond(0);
-            long midnightDeviceTz = time.normalize();
-
-            time.setTimezone(timezone);
-            time.set(System.currentTimeMillis());
-            time.setDay(time.getDay() + 1);
-            time.setHour(0);
-            time.setMinute(0);
-            time.setSecond(0);
-            long midnightHomeTz = time.normalize();
-
-            return Math.min(midnightDeviceTz, midnightHomeTz);
+        private static long getNextMidnightTimeMillis(String timezone, long now) {
+            return WidgetRefreshScheduler.nextAgendaMidnight(
+                    ZoneId.of(timezone), ZoneId.systemDefault(), now);
         }
 
         static void updateTextView(RemoteViews views, int id, int visibility, String string) {
@@ -144,7 +129,7 @@ public class CalendarAppWidgetService extends RemoteViewsService {
             } catch (Exception e) {
                 Log.e(TAG, "Error loading events for widget " + mAppWidgetId, e);
                 // Keep the last model. A normal data change or midnight will recover it.
-                scheduleNextUpdate(getNextMidnightTimeMillis(tz));
+                scheduleNextUpdate(getNextMidnightTimeMillis(tz, now));
             }
         }
 
@@ -299,7 +284,7 @@ public class CalendarAppWidgetService extends RemoteViewsService {
          */
         private long calculateUpdateTime(CalendarAppWidgetModel model, long now, String timeZone) {
             // Make sure an update happens at midnight or earlier
-            long minUpdateTime = getNextMidnightTimeMillis(timeZone);
+            long minUpdateTime = getNextMidnightTimeMillis(timeZone, now);
             for (EventInfo event : model.mEventInfos) {
                 if (event.undated) continue;
                 if (event.id < -1) {

@@ -7,8 +7,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.provider.CalendarContract;
+import com.android.calendar.ItemState;
 import com.android.calendar.Utils;
-import java.time.LocalDate;
 import java.time.ZoneId;
 
 /** Owns widget refresh alarm creation, scheduling and cancellation. */
@@ -42,8 +42,13 @@ final class WidgetRefreshScheduler {
         alarm.cancel(intent);
     }
 
+    /** Agenda snapshots depend on both calendar and device dates. Sample the clock only once. */
+    static long nextAgendaMidnight(ZoneId calendar, ZoneId device, long now) {
+        return Math.min(ItemState.nextMidnight(calendar, now), ItemState.nextMidnight(device, now));
+    }
+
     static void scheduleMidnight(Context context, PendingIntent intent, ZoneId zone) {
-        long midnight = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        long midnight = ItemState.nextMidnight(zone, System.currentTimeMillis());
         // Refresh the date even when the device is asleep, without exact-alarm permission.
         AlarmManager alarm = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, midnight, intent);
