@@ -37,6 +37,7 @@ import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Locale;
 import java.util.TimeZone;
 
 /**
@@ -335,7 +336,8 @@ public class IcalendarUtils {
         Calendar calendar = Calendar.getInstance(TimeZone.getTimeZone(timeZone));
         calendar.setTimeInMillis(millis);
 
-        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyyMMddHHmmss");
+        // ICS timestamps use Gregorian years and ASCII digits in every device locale.
+        SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyyMMddHHmmss", Locale.ROOT);
         simpleDateFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
         String dateTime = simpleDateFormat.format(calendar.getTime());
         StringBuilder output = new StringBuilder(16);

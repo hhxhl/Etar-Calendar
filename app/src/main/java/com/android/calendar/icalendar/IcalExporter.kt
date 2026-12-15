@@ -111,16 +111,16 @@ class IcalExporter(private val context: Context) {
                 event.addProperty(VEvent.DESCRIPTION, description)
                 event.addProperty(VEvent.LOCATION, location)
 
-                val dateFormat = DateTimeFormatter.ofPattern("uuuuMMdd", Locale.ROOT)
                 val timeFormat = DateTimeFormatter.ofPattern("uuuuMMdd'T'HHmmss", Locale.ROOT)
                 val recurring = !rrule.isNullOrEmpty() || !rdate.isNullOrEmpty()
                 val zone = if (allDay || !recurring) ZoneOffset.UTC else runCatching { ZoneId.of(timeZone) }.getOrElse { return null }
                 fun putDate(key: String, millis: Long) {
-                    val time = Instant.ofEpochMilli(millis).atZone(zone)
                     if (allDay) {
-                        event.mProperties[key] = dateFormat.format(time)
-                        event.mPropertyParameters[key] = "VALUE=DATE"
-                    } else if (zone == ZoneOffset.UTC || zone.id == "UTC" || zone.id == "GMT") {
+                        event.setAllDayDate(key, millis)
+                        return
+                    }
+                    val time = Instant.ofEpochMilli(millis).atZone(zone)
+                    if (zone == ZoneOffset.UTC || zone.id == "UTC" || zone.id == "GMT") {
                         event.mProperties[key] = timeFormat.format(time) + "Z"
                     } else {
                         event.mProperties[key] = timeFormat.format(time)

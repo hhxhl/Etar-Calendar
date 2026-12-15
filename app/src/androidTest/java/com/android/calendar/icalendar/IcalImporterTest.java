@@ -34,6 +34,31 @@ public class IcalImporterTest {
         assertEquals(3 * 86400000L, p.end - p.values.getAsLong(Events.DTSTART));
     }
 
+    @Test public void exportedOccurrenceKeepsDateTypeAndExclusiveEnd() {
+        long start = Instant.parse("2026-12-31T00:00:00Z").toEpochMilli();
+        long end = Instant.parse("2027-01-02T00:00:00Z").toEpochMilli();
+        VEvent item = new VEvent();
+        item.setOccurrence(start, end, true);
+        String text = item.getICalFormattedString();
+        assertTrue(text.contains("DTSTART;VALUE=DATE:20261231"));
+        assertTrue(text.contains("DTEND;VALUE=DATE:20270102"));
+        VEvent decoded = new VEvent();
+        decoded.populateFromEntries(Arrays.asList(text.split("\n")).listIterator());
+        IcalImporter.Parsed parsed = IcalImporter.parse(decoded);
+        assertEquals(1, parsed.values.getAsInteger(Events.ALL_DAY).intValue());
+        assertEquals(start, parsed.values.getAsLong(Events.DTSTART).longValue());
+        assertEquals(end, parsed.end);
+
+        item.setOccurrence(start, start + 86_400_000L, false);
+        decoded = new VEvent();
+        decoded.populateFromEntries(Arrays.asList(item.getICalFormattedString().split("\n")).listIterator());
+        assertEquals("20261231T000000Z", decoded.getProperty(VEvent.DTSTART));
+        parsed = IcalImporter.parse(decoded);
+        assertEquals(0, parsed.values.getAsInteger(Events.ALL_DAY).intValue());
+        assertEquals(start, parsed.values.getAsLong(Events.DTSTART).longValue());
+        assertEquals(start + 86_400_000L, parsed.end);
+    }
+
     @Test public void recurrenceUsesDurationAndKeepsTimezone() {
         IcalImporter.Parsed p = IcalImporter.parse(event("DTSTART;TZID=Asia/Shanghai:20270101T090000",
                 "DURATION:PT1H", "RRULE:FREQ=WEEKLY;COUNT=5",

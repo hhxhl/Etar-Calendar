@@ -602,9 +602,7 @@ public class EditEventFragment extends Fragment implements EventHandler, OnColor
         calendar.addProperty(com.android.calendar.icalendar.VCalendar.CALSCALE, "GREGORIAN");
         calendar.addProperty(com.android.calendar.icalendar.VCalendar.METHOD, "REQUEST");
         com.android.calendar.icalendar.VEvent event = new com.android.calendar.icalendar.VEvent();
-        String tz = source.mAllDay || TextUtils.isEmpty(source.mTimezone) ? "UTC" : source.mTimezone;
-        event.addEventStart(mBegin, tz);
-        event.addEventEnd(mEnd, tz);
+        event.setOccurrence(mBegin, mEnd, source.mAllDay);
         event.addProperty(com.android.calendar.icalendar.VEvent.SUMMARY, source.mTitle);
         event.addProperty(com.android.calendar.icalendar.VEvent.LOCATION, source.mLocation);
         event.addProperty(com.android.calendar.icalendar.VEvent.DESCRIPTION, source.mDescription);

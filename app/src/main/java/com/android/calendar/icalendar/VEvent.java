@@ -16,6 +16,9 @@
 
 package com.android.calendar.icalendar;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.ListIterator;
@@ -144,6 +147,26 @@ public class VEvent {
      */
     public void addOrganizer(Organizer organizer) {
         if (organizer != null) mOrganizer = organizer;
+    }
+
+    /** CalendarProvider stores date-only fields at UTC midnight, with an exclusive end. */
+    public void setAllDayDate(String property, long utcMillis) {
+        mProperties.put(property, DateTimeFormatter.BASIC_ISO_DATE.format(
+                Instant.ofEpochMilli(utcMillis).atOffset(ZoneOffset.UTC).toLocalDate()));
+        mPropertyParameters.put(property, "VALUE=DATE");
+    }
+
+    /** Single-item exports describe the selected occurrence, including its original duration. */
+    public void setOccurrence(long start, long end, boolean allDay) {
+        if (allDay) {
+            setAllDayDate(DTSTART, start);
+            setAllDayDate(DTEND, end > start ? end : start + 86_400_000L);
+        } else {
+            mPropertyParameters.remove(DTSTART);
+            mPropertyParameters.remove(DTEND);
+            addEventStart(start, "UTC");
+            addEventEnd(end, "UTC");
+        }
     }
 
     /**
